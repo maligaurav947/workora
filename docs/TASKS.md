@@ -8,7 +8,7 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Owner approved SIT on 2026-12-14. Live verification pending | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. | — |
+| WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Owner approved SIT on 2026-12-14. SIT passed, awaiting UAT review | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. [SIT CI](https://github.com/maligaurav947/workora/actions/runs/49311209865) passed for c2b284d. Live Chromium verified two sessions revoked, old password rejected, new password accepted, demo password restored and logout. | — |
 
 
 ## Phase 1 — foundation (start here)
