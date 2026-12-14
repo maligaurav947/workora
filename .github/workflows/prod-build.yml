@@ -1,9 +1,9 @@
-name: Workora UAT build
+name: Workora PROD build
 on:
   push:
-    branches: [uat]
+    branches: [prod]
   pull_request:
-    branches: [uat]
+    branches: [prod]
 permissions:
   contents: read
 jobs:
@@ -25,46 +25,19 @@ jobs:
           dotnet publish src/Workora.Api/Workora.Api.csproj -c Release --no-restore --self-contained false -p:UseAppHost=false -o ../artifacts/api
           test -s ../artifacts/api/Workora.Api.dll
           test -s ../workora-web/dist/index.html
-      - name: Upload UAT API
+      - name: Upload PROD API
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: workora-api-uat
+          name: workora-api-prod
           path: artifacts/api/
           if-no-files-found: error
           retention-days: 14
-      - name: Upload UAT UI
+      - name: Upload PROD UI
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: workora-ui-uat
+          name: workora-ui-prod
           path: workora-web/dist/
           if-no-files-found: error
           retention-days: 14
-
-  setup-uat:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/uat' && vars.WORKORA_UAT_ENABLED == 'true'
-    needs: verify
-    runs-on: ubuntu-latest
-    environment: uat
-    concurrency:
-      group: workora-uat-schema
-      cancel-in-progress: false
-    steps:
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-      - uses: actions/download-artifact@v4
-        with:
-          name: workora-api-uat
-          path: api
-      - name: Apply approved PostgreSQL foundation and seed synthetic member
-        working-directory: api
-        env:
-          ASPNETCORE_ENVIRONMENT: UAT
-          ConnectionStrings__Workora: ${{ secrets.UAT_MIGRATION_CONNECTION }}
-          WORKORA_FIXTURE_PASSWORD: ${{ secrets.UAT_FIXTURE_PASSWORD }}
-        run: |
-          test -n "$ConnectionStrings__Workora"
-          test -n "$WORKORA_FIXTURE_PASSWORD"
-          dotnet Workora.Api.dll --setup-uat

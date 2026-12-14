@@ -10,13 +10,13 @@ var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
 var sit = builder.Environment.IsEnvironment("SIT");
 var uat = builder.Environment.IsEnvironment("UAT");
-var renderHost = (sit || uat) ? builder.Configuration["RENDER_EXTERNAL_HOSTNAME"] : null;
-if (sit || uat)
+var renderHost = builder.Configuration["RENDER_EXTERNAL_HOSTNAME"];
+if (sit || uat || !string.IsNullOrWhiteSpace(renderHost))
 {
     var connection = new Npgsql.NpgsqlConnectionStringBuilder(
         builder.Configuration.GetConnectionString("Workora") ?? throw new InvalidOperationException("Missing environment database"));
     if (connection.SslMode != Npgsql.SslMode.VerifyFull || connection.IncludeErrorDetail || connection.LogParameters)
-        throw new InvalidOperationException("Hosted testing requires verified TLS and redacted database errors.");
+        throw new InvalidOperationException("Hosted Workora requires verified TLS and redacted database errors.");
 }
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole().AddFilter("Microsoft", LogLevel.None);
