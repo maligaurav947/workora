@@ -1,3 +1,5 @@
+using Workora.Workforce.Domain;
+using Workora.Workforce.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +49,13 @@ public sealed class PlatformDb(DbContextOptions<PlatformDb> options)
         Scoped<AccessRole>("AccessRoles");
         Scoped<AuditEntry>("AuditEntries");
         Scoped<Session>("Sessions");
+        Scoped<Employee>("Employees"); Scoped<Employment>("EmploymentHistory");
+        Scoped<EmployeeDocument>("EmployeeDocuments");
+        Scoped<WorkShift>("Shifts"); Scoped<Punch>("PunchEvents");
+        Scoped<Holiday>("Holidays"); Scoped<LeaveType>("LeaveTypes");
+        Scoped<Credit>("LeaveLedger"); Scoped<Request>("WorkRequests");
+        Scoped<Salary>("SalaryVersions"); Scoped<Payslip>("Payslips");
+        Scoped<CommandReceipt>("CommandReceipts"); b.ConfigureWorkforce();
         Scoped<ServiceRequest>("ServiceRequests");
         b.Entity<ServiceRequest>().HasIndex(x => new { x.TenantId, x.CompanyId, x.Requester, x.SubmittedUtc });
         b.Entity<ServiceRequest>().HasOne<Account>().WithMany().HasForeignKey(x => x.Requester).OnDelete(DeleteBehavior.Restrict);

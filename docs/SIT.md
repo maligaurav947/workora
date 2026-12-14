@@ -44,6 +44,21 @@ Configure only through environment secrets. Each environment needs independent v
 
 Use a new disposable PostgreSQL database, Development, a private empty Mail__Pickup directory, a random WORKORA_FIXTURE_PASSWORD and Provisioning__Accounts__0 set to member@example.test. Build the UI and copy dist contents to the API's ignored wwwroot. Run EF database update, then run the API with --seed once. Serve HTTPS on localhost with TEST_PORT set to the same port for the tests. Run npm run e2e in workora-web for desktop and mobile. Use a separate fresh database and mailbox for DISPOSABLE_WORKORA=yes node tests/administration.mjs. This last test changes the synthetic password, enables MFA and creates a second workspace. It waits for the authentication rate limit window between scenarios.
 
+## WK-FE-004 developer verification and rollout
+
+Use only synthetic data. Work in a separate local PostgreSQL 17 database. Run dotnet build and dotnet test --no-build in workora-api. To include WorkforceTests, set WORKORA_TEST_DATABASE=local-workforce and ConnectionStrings__Workora to a disposable database on 127.0.0.1 with a name beginning wk004test. That test applies migrations and creates isolated synthetic users. It skips when the opt-in is absent. Never use hosted credentials for local tests.
+
+For Chromium tests, seed a second disposable database named wk004ui, apply tests/sql/workforce-fixture.sql after the Development seed, build the web app and place dist contents in the API wwwroot. Set WORKORA_WORKFORCE_UI=yes, WORKORA_FIXTURE_PASSWORD and TEST_PORT matching the HTTPS test server. Run npm run e2e in workora-web.
+
+Company settings use the prefix Workforce__TENANT__COMPANY__ where each ID is a lowercase GUID without dashes. Leave integrations unconfigured until policy review.
+
+- Geofence__Enabled requires approved purpose, accuracy and retention rules plus Geofence__Latitude, Geofence__Longitude and Geofence__RadiusMetres. An on-site web punch then checks distance plus reported accuracy. Coordinates are discarded. A remote shift is manager-approved and still needs punches.
+- DeviceKey accepts an independent random Base64 key of at least 32 bytes. A trusted adapter signs UTF-8 tenant|company|employee|event|day|kind|unixSeconds with HMAC-SHA256. IDs use lowercase GUIDs without dashes. An attendance manager imports eventId, day, kind, timestamp and hexadecimal signature. No biometric templates are accepted. Hardware certification remains external.
+- CleanVault is a read-only absolute path outside the web root. The scanner must quarantine unverified objects externally. It releases only verified PDFs under employeeId/objectId.pdf using undashed GUIDs. CleanHashes__EMPLOYEE__OBJECT must match the uppercase SHA-256 digest. The application accepts references only and serves up to 5 MiB after a fresh access check.
+- Grant payroll.prepare, payroll.approve and payroll.finalize to different verified MFA users. The subject cannot process their own payslip. The company owner has no implicit payroll or private document permissions. Use the separate employees.documents.manage grant for custodians.
+
+Payroll simulation uses scheduled days only. The preparer enters a minimum number of worked minutes for a full day, proration divisor and reviewed manual inputs. Paid holidays and approved paid leave count once. Basic and allowance round separately to two decimals, midpoint away from zero. Employer contributions remain separate. The adjustment reference must contain no sensitive data. One employee is processed at a time. No real payments, automatic statutory calculations, tax filing or settlement clearance. Require independent payroll review before actual use.
+
 ### Employee services rollout
 
 Review the additive EmployeeServices migration and runtime grants before SIT integration. The application role needs SELECT, INSERT and UPDATE on ServiceRequests. Identity also queries AspNetUserTokens on failed MFA checks, which returned HTTP 500 under the earlier role. The setup adds SELECT only on this Identity table. Review that access before running setup. Test with a disposable database and mail pickup. Assign requests.review only to authorized reviewers and requests.report separately to company reporting staff. Ensure a second secure reviewer is available for the first reviewer's own requests.

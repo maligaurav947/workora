@@ -1,0 +1,98 @@
+.workforce .titlebar,
+.workforce nav,
+.workforce .inline-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+.workforce .titlebar {
+	justify-content: space-between;
+}
+.workforce p {
+	margin: 6px 0 14px;
+}
+.workforce nav {
+	margin: 24px 0;
+}
+.workforce button[aria-pressed="true"],
+.workforce button.primary {
+	background: var(--brand);
+	color: white;
+	border-color: transparent;
+}
+.workforce label {
+	display: block;
+	font-weight: 600;
+}
+.workforce .picker {
+	max-width: 420px;
+	margin-bottom: 24px;
+}
+.workforce input:not([type="checkbox"]),
+.workforce select {
+	width: 100%;
+	display: block;
+	height: 44px;
+	border: 1px solid var(--border);
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: var(--surface);
+	margin: 5px 0 12px;
+	font-weight: 400;
+}
+.workforce .workgrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+	gap: 24px;
+	align-items: start;
+}
+.workforce .workgrid > div {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 16px;
+	padding: clamp(16px, 3vw, 32px);
+	min-width: 0;
+}
+.workforce .entry,
+.workforce details {
+	border-top: 1px solid var(--border);
+	padding: 14px 0;
+}
+.workforce summary {
+	font-weight: 600;
+	color: var(--accent);
+}
+.workforce h3,
+.workforce h2 {
+	margin: 14px 0;
+	font-weight: 650;
+}
+.workforce form {
+	width: 100%;
+	border: none;
+}
+.workforce .inline-actions form {
+	width: auto;
+	padding: 0;
+}
+.workforce button.primary {
+	height: auto;
+	min-height: 44px;
+}
+.workforce input:focus-visible {
+	outline: 3px solid #918bfa;
+}
+@media print {
+	.dashboard header,
+	.workforce nav,
+	.workforce button,
+	.workforce form {
+		display: none;
+	}
+}
+@media print {
+	.workforce .report {
+		display: none;
+	}
+}

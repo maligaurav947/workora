@@ -105,6 +105,7 @@ export function Dashboard({
 								<LocalTime value={summary.expiresAt} />
 							</dd>
 						</dl>
+						<Link to="/app/workforce">Workforce and payroll →</Link>
 						<Link to="/app/profile">Manage account →</Link>
 					</section>
 				</div>

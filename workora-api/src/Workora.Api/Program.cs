@@ -35,6 +35,7 @@ services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = Ti
 services.AddSingleton<Authenticator>();
 services.AddHttpContextAccessor();
 services.AddScoped<Administration>();
+services.AddScoped<Workforce>();
 services.AddSingleton<RecoveryMail>();
 services.AddHostedService(sp => sp.GetRequiredService<RecoveryMail>());
 services.AddAuthentication(IdentityConstants.ApplicationScheme).AddCookie(IdentityConstants.ApplicationScheme, o =>
@@ -122,6 +123,8 @@ auth.MapSecurity();
 auth.MapPost("/refresh", SessionRotation.Renew).RequireAuthorization("member").RequireRateLimiting("login");
 auth.MapRecovery();
 app.MapAdministration();
+app.MapWorkforce();
+app.MapFallbackToFile("/app/workforce", "index.html");
 app.MapEmployeeServices();
 auth.MapPost("/login", async (Login input, SignInManager<Account> sign, IWorkspaceDirectory directory, PlatformDb db, Authenticator otp) =>
 {
