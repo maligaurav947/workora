@@ -1,5 +1,12 @@
 # Development tasks — living backlog
 Status: Phase 1 in progress. Check an item only after acceptance evidence and test results are recorded. Update IDs and blockers as implementation progresses.
+Follow the [release cycle](RELEASES.md) before starting work or promoting changes.
+
+## Work register
+
+| ID | Summary | Branch or PR | Stage | Test evidence | Release |
+| --- | --- | --- | --- | --- | --- |
+
 
 ## Phase 1 — foundation (start here)
 - [x] F01 Inspect repo; confirm stack versions and architecture decisions; record assumptions.
