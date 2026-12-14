@@ -8,6 +8,7 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
+| WK-FE-003 | M01 Application Dashboard | feature/WK-FE-003-application-dashboard | Owner approved SIT for b9e8c86 on 2026-12-14 ([PR #1](https://github.com/maligaurav947/workora/pull/1)). Live verification pending | 14 API, 4 UI and 8 browser tests passed locally with SIT 2efdfb0. Both builds and EF model check passed. | — |
 | WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Owner approved SIT on 2026-12-14. SIT passed, awaiting UAT review | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. [SIT CI](https://github.com/maligaurav947/workora/actions/runs/49311209865) passed for c2b284d. Live Chromium verified two sessions revoked, old password rejected, new password accepted, demo password restored and logout. | — |
 | WK-FE-002 | Core Platform & Administration | feature/WK-FE-002-core-platform-administration | Local verification passed, awaiting SIT approval | See below | — |
 
@@ -245,3 +246,10 @@ Checks above reflect the local MVP only. Hosted acceptance remains open.
 - D05: .NET SDK 10.0.405, ASP.NET Core and EF 10.0.16, PostgreSQL 17, Npgsql EF 10.0.4, Node 24.22.3, npm 11.19.1, React 19.3.1, TypeScript 7.0.2, Vite 8.4.2. Exact packages in lockfiles.
 - D06: Separate API, Application, Domain and Infrastructure assemblies with module folders and an application interface for organization lookup. One company per tenant membership initially. Only self workspace access. No privileged permissions until MFA and RBAC are verified.
 - D07: PostgreSQL replaces SQL Server for all environments starting on sit. Prior SQL Server verification is historical. No live database conversion or deployment to uat or prod.
+
+### WK-FE-003 local evidence
+
+Signed-in dashboard, session details, company-wide configured notices and profile navigation tested on desktop and mobile. No schema changes. M01 remains open. Next implement F06 scope policies and source records for headcount, attendance, holidays, milestones, approvals and departments. Persistent announcement authoring, audience rules and reconciliation tests remain outstanding.
+
+- workora-web — `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run build:pages`, `npm run e2e` with Chromium and the disposable PostgreSQL fixture.
+- workora-api — `dotnet build --no-restore`, `dotnet test --no-build`, `dotnet ef migrations has-pending-model-changes --no-build --project src/Workora.Infrastructure --startup-project src/Workora.Api`.

@@ -26,6 +26,7 @@ services.AddProblemDetails(o => o.CustomizeProblemDetails = p =>
     p.ProblemDetails.Extensions["code"] = $"HTTP_{p.ProblemDetails.Status}";
 });
 services.AddOpenApi();
+services.Configure<DashboardOptions>(builder.Configuration.GetSection("Dashboard"));
 services.AddDbContext<PlatformDb>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("Workora")));
 services.AddScoped<IWorkspaceDirectory, WorkspaceDirectory>();
 services.AddIdentityCore<Account>(o => o.Password.RequiredLength = 12)
@@ -115,6 +116,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapGet("/health", () => Results.Ok());
+app.MapGet("/api/v1/dashboard/summary", Dashboard.Summary).RequireAuthorization("member");
 var auth = app.MapGroup("/api/v1/auth");
 auth.MapSecurity();
 auth.MapPost("/refresh", SessionRotation.Renew).RequireAuthorization("member").RequireRateLimiting("login");
@@ -185,6 +187,7 @@ auth.MapPost("/logout", async (HttpContext ctx, UserManager<Account> users, Plat
 app.MapFallbackToFile("/", "index.html");
 app.MapFallbackToFile("/auth/login", "index.html");
 app.MapFallbackToFile("/app/profile", "index.html");
+app.MapFallbackToFile("/app/dashboard", "index.html");
 app.Run();
 
 
