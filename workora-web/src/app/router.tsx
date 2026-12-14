@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ChangePassword } from "../features/auth/ChangePassword";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { Login } from "../features/auth/Login";
@@ -9,6 +11,8 @@ export function Router() {
 	});
 	const [logout, state] = api.useLogoutMutation();
 	const dispatch = useDispatch();
+	const [changing, setChanging] = useState(false);
+	const [notice, setNotice] = useState("");
 	if (isFetching && !data) return <p role="status">Checking your session…</p>;
 	if (error && (!("status" in error) || error.status !== 401))
 		return (
@@ -30,10 +34,30 @@ export function Router() {
 			<Route
 				path={path}
 				element={
-					active ? (
+					active && changing ? (
+						<ChangePassword
+							cancel={() => setChanging(false)}
+							done={(changed) => {
+								setChanging(false);
+								setNotice(
+									changed
+										? "Password changed. Sign in with your new password."
+										: "Session expired. Sign in again.",
+								);
+								dispatch(api.util.resetApiState());
+							}}
+						/>
+					) : active ? (
 						<section>
 							<h1>{data.company}</h1>
 							<p>You're signed in to your workspace.</p>
+							<button
+								type="button"
+								disabled={state.isLoading}
+								onClick={() => setChanging(true)}
+							>
+								Change password
+							</button>
 							{state.isError && (
 								<small role="alert">Sign-out failed. Try again.</small>
 							)}
@@ -50,11 +74,16 @@ export function Router() {
 							</button>
 						</section>
 					) : (
-						<Login
-							done={() => {
-								void refetch();
-							}}
-						/>
+						<section>
+							{notice && <p role="status">{notice}</p>}
+							<Login
+								done={() => {
+									setChanging(false);
+									setNotice("");
+									void refetch();
+								}}
+							/>
+						</section>
 					)
 				}
 			/>

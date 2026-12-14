@@ -11,8 +11,10 @@ using Xunit;
 
 public class AuthTests
 {
-    [Fact]
-    public async Task MembershipIsRecheckedAndLogoutRevokesCopiedCookie()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MembershipIsRecheckedAndSessionRevoked(bool changePassword)
     {
         var name = Guid.NewGuid().ToString();
         using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.ConfigureServices(s =>
@@ -55,6 +57,23 @@ public class AuthTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path + "me")).StatusCode);
         member.Active = true;
         await db.SaveChangesAsync();
+        if (changePassword)
+        {
+            Task<HttpResponseMessage> Change(string current, string next) =>
+                client.PostAsJsonAsync(path + "change-password", new ChangePassword(current, next));
+            var replacement = Guid.NewGuid() + "!Aa7";
+            Assert.Equal(HttpStatusCode.BadRequest, (await Change("wrong", replacement)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await Change(password, password)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await Change(password, "onlylowercase")).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Change(password, replacement)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path + "me")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Change(replacement, password)).StatusCode);
+            client.DefaultRequestHeaders.Remove("Cookie");
+            Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAs("mine")).StatusCode);
+            password = replacement;
+            Assert.Equal(HttpStatusCode.NoContent, (await LoginAs("mine")).StatusCode);
+            return;
+        }
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync(path + "logout", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path + "me")).StatusCode);
         Assert.Equal(2, await db.Set<LoginEvent>().CountAsync());

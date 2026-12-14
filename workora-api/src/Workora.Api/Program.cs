@@ -117,6 +117,20 @@ auth.MapPost("/login", async (Login input, SignInManager<Account> sign, IWorkspa
     return Results.NoContent();
 }).RequireRateLimiting("login");
 auth.MapGet("/me", (HttpContext ctx) => (Workspace)ctx.Items["current"]!).RequireAuthorization("member");
+auth.MapPost("/change-password", async (ChangePassword input, HttpContext ctx, UserManager<Account> users) =>
+{
+    if (input.CurrentPassword is not { Length: > 0 and <= 256 } ||
+        input.NewPassword is not { Length: >= 12 and <= 256 } ||
+        input.CurrentPassword == input.NewPassword) return Results.BadRequest();
+
+    var user = await users.GetUserAsync(ctx.User);
+    if (user is null) return Results.Unauthorized();
+    // Identity verifies the current password and rotates the security stamp atomically.
+    var result = await users.ChangePasswordAsync(user, input.CurrentPassword, input.NewPassword);
+    if (!result.Succeeded) return Results.BadRequest();
+    await ctx.SignOutAsync(IdentityConstants.ApplicationScheme);
+    return Results.NoContent();
+}).RequireAuthorization("member").RequireRateLimiting("login");
 auth.MapPost("/logout", async (HttpContext ctx, UserManager<Account> users) =>
 {
     var user = await users.GetUserAsync(ctx.User);

@@ -275,3 +275,7 @@ Codes: 200 success; 201 created; 202 queued; 204 no content; 400 malformed; 401 
 ## Implemented foundation subset
 
 The browser posts JSON with X-Workora set to web. No CORS grants. POST /api/v1/auth/login takes workspace (tenant slug), email and password. A valid password and active membership yield 204 and a ten-minute session cookie. Invalid sign-in returns 401, signed-in retry 409, throttling 429 and missing custom header 403. GET /api/v1/auth/me returns tenantId, companyId and company after revalidating membership and security stamp. POST /api/v1/auth/logout rotates the stamp for all sessions and returns 204. There is no refresh, MFA or password recovery yet. Development schema available at /openapi/v1.json.
+
+### WK-FE-001 Change password
+
+POST `/api/v1/auth/change-password` requires an active workspace session, HTTPS and the X-Workora web header. Send JSON fields `currentPassword` and `newPassword` only. The new password must differ, meet Identity complexity rules and contain 12–256 characters. Success returns 204 and invalidates all account sessions across workspaces. Sign in again. Errors include 400 for invalid credentials or password policy, 401 for an invalid session, 403 for missing request protection and 429 for the shared login rate limit.
