@@ -16,3 +16,15 @@ public class LoginTests
         Assert.Equal(expected, request.IsValid());
     }
 }
+
+public class RoleTests
+{
+    [Fact]
+    public void PrivilegesRequireSecureLoginAndOwnerOnlyGrantsCannotBeDelegated()
+    {
+        Assert.Empty(Workora.Organization.Application.Permissions.Resolve(false, true, "audit.read"));
+        Assert.Empty(Workora.Organization.Application.Permissions.Resolve(true, false, null));
+        Assert.Equal(new[] { "audit.read" }, Workora.Organization.Application.Permissions.Resolve(true, false, "audit.read,settings.roles.manage,users.manage,unknown"));
+        Assert.Contains("users.manage", Workora.Organization.Application.Permissions.Resolve(true, true, null));
+    }
+}

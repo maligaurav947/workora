@@ -1,4 +1,4 @@
-public sealed record Login(string Workspace, string Email, string Password)
+public sealed record Login(string Workspace, string Email, string Password, string? Code = null)
 {
     public bool IsValid() => Workspace is { Length: > 0 and <= 100 }
         && Email is { Length: > 0 and <= 254 }

@@ -5,6 +5,9 @@ using Workora.Organization.Domain;
 
 public sealed class Account : IdentityUser<Guid>
 {
+    public string? DisplayName { get; set; }
+    public string? ProtectedKey { get; set; }
+    public long LastStep { get; set; }
     public bool Active { get; set; }
 }
 
@@ -33,7 +36,23 @@ public sealed class PlatformDb(DbContextOptions<PlatformDb> options)
         company.HasQueryFilter(c => c.TenantId == tenantId);
         company.HasKey(c => new { c.TenantId, c.Id });
         company.HasOne<Tenant>().WithMany().HasForeignKey(c => c.TenantId).OnDelete(DeleteBehavior.Restrict);
+        void Scoped<T>(string table) where T : CompanyRow
+        {
+            var row = b.Entity<T>().ToTable(table);
+            row.HasKey(x => new { x.TenantId, x.CompanyId, x.Id });
+            row.HasOne<Company>().WithMany().HasForeignKey(x => new { x.TenantId, x.CompanyId }).OnDelete(DeleteBehavior.Restrict);
+            row.HasQueryFilter(x => x.TenantId == tenantId);
+        }
+        Scoped<OrgItem>("OrganizationItems");
+        Scoped<AccessRole>("AccessRoles");
+        Scoped<AuditEntry>("AuditEntries");
+        Scoped<Session>("Sessions");
+        b.Entity<AccessRole>().HasIndex(x => new { x.TenantId, x.CompanyId, x.Name }).IsUnique();
+        b.Entity<OrgItem>().HasIndex(x => new { x.TenantId, x.CompanyId, x.Kind, x.Name }).IsUnique();
+        b.Entity<AuditEntry>().HasIndex(x => new { x.TenantId, x.CompanyId, x.AtUtc });
+        b.Entity<Session>().HasIndex(x => new { x.TenantId, x.CompanyId, x.UserId });
         var member = b.Entity<Membership>().ToTable("TenantUsers");
+        member.HasOne<AccessRole>().WithMany().HasForeignKey(x => new { x.TenantId, x.CompanyId, x.RoleId }).OnDelete(DeleteBehavior.Restrict);
         member.HasQueryFilter(m => m.TenantId == tenantId && m.UserId == actorId);
         member.HasKey(m => new { m.TenantId, m.UserId });
         member.HasOne(m => m.Company).WithMany().HasForeignKey(m => new { m.TenantId, m.CompanyId }).OnDelete(DeleteBehavior.Restrict);

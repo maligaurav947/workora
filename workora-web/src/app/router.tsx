@@ -1,3 +1,5 @@
+import { Panel } from "../features/administration/Panel";
+import { Recovery } from "../features/auth/Recovery";
 import { useState } from "react";
 import { ChangePassword } from "../features/auth/ChangePassword";
 import { Dashboard } from "../features/dashboard/Dashboard";
@@ -13,6 +15,8 @@ export function Router() {
 	});
 	const [logout, state] = api.useLogoutMutation();
 	const dispatch = useDispatch();
+	const [settings, setSettings] = useState(false);
+	const [recover, setRecover] = useState(false);
 	const [changing, setChanging] = useState(false);
 	const [notice, setNotice] = useState("");
 	if (isFetching && !data) return <p role="status">Checking your session…</p>;
@@ -48,7 +52,19 @@ export function Router() {
 			<Route
 				path={active ? "/app/profile" : "/auth/login"}
 				element={
-					active && changing ? (
+					active && settings ? (
+						<Panel
+							back={() => {
+								setSettings(false);
+								void refetch();
+							}}
+							exit={(message) => {
+								setSettings(false);
+								setNotice(message);
+								dispatch(api.util.resetApiState());
+							}}
+						/>
+					) : active && changing ? (
 						<ChangePassword
 							cancel={() => setChanging(false)}
 							done={(changed) => {
@@ -79,6 +95,9 @@ export function Router() {
 							>
 								Change password
 							</button>
+							<button type="button" onClick={() => setSettings(true)}>
+								Account and administration
+							</button>
 							{state.isError && (
 								<small role="alert">Sign-out failed. Try again.</small>
 							)}
@@ -94,16 +113,27 @@ export function Router() {
 								Sign out of all sessions
 							</button>
 						</section>
+					) : recover ? (
+						<Recovery
+							back={(message) => {
+								setNotice(message);
+								setRecover(false);
+							}}
+						/>
 					) : (
 						<section>
 							{notice && <p role="status">{notice}</p>}
 							<Login
 								done={() => {
+									setSettings(false);
 									setChanging(false);
 									setNotice("");
 									void refetch();
 								}}
 							/>
+							<button type="button" onClick={() => setRecover(true)}>
+								Forgot password?
+							</button>
 						</section>
 					)
 				}

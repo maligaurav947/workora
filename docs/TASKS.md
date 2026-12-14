@@ -8,9 +8,41 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Owner approved SIT on 2026-12-14. Live verification pending | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. | — |
-| WK-FE-003 | M01 Application Dashboard | feature/WK-FE-003-application-dashboard | Owner approved SIT for b9e8c86 on 2026-12-14 ([PR #1](https://github.com/maligaurav947/workora/pull/1)). Live verification pending | 11 API, 4 UI and 6 browser tests passed locally. Both builds and EF model check passed. | — |
+| WK-FE-003 | M01 Application Dashboard | feature/WK-FE-003-application-dashboard | Owner approved SIT for b9e8c86 on 2026-12-14 ([PR #1](https://github.com/maligaurav947/workora/pull/1)). Live verification pending | 14 API, 4 UI and 8 browser tests passed locally with SIT 2efdfb0. Both builds and EF model check passed. | — |
+| WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Owner approved SIT on 2026-12-14. SIT passed, awaiting UAT review | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. [SIT CI](https://github.com/maligaurav947/workora/actions/runs/49311209865) passed for c2b284d. Live Chromium verified two sessions revoked, old password rejected, new password accepted, demo password restored and logout. | — |
+| WK-FE-002 | Core Platform & Administration | feature/WK-FE-002-core-platform-administration | Local verification passed, awaiting SIT approval | See below | — |
 
+### WK-FE-002 acceptance checklist
+One feature branch, one SIT approval and one release entry. Test isolation, denial, revocation and successful workflows before promotion.
+
+- [x] WK-FE-002-01 Forgot and reset password
+- [x] WK-FE-002-02 Email verification
+- [x] WK-FE-002-03 MFA
+- [x] WK-FE-002-04 Session management
+- [x] WK-FE-002-05 Account lockout
+- [x] WK-FE-002-06 User profile
+- [x] WK-FE-002-07 Company registration
+- [x] WK-FE-002-08 Company profile
+- [x] WK-FE-002-09 Branches and locations
+- [x] WK-FE-002-10 Departments
+- [x] WK-FE-002-11 Designations
+- [x] WK-FE-002-12 Users
+- [x] WK-FE-002-13 Roles
+- [x] WK-FE-002-14 Permissions
+- [x] WK-FE-002-15 RBAC
+- [x] WK-FE-002-16 Audit log
+
+### WK-FE-002 local verification · 2026-12-14
+
+Checks above reflect the local MVP only. Hosted acceptance remains open.
+
+- 01–03. Private Development pickup, verification, TOTP enrollment, replay denial, password setup and reset, used-code denial and session invalidation. Codes expire after 15 minutes. Public SMTP delivery and time-based expiration were not exercised.
+- 04–06. Two cookie rotation and replay denial, individual revocation, all-session logout, Identity lockout and profile persistence. User unlock via password recovery. No administrator override.
+- 07–11. Allowlisted registration, workspace isolation, company updates, stale version rejection and create/update/deactivate for each organization type.
+- 12–16. Passwordless invitation, role assignment, MFA gate, effective permissions, denied branch and audit access, immediate grant removal, owner audit timeline.
+- API build passed. dotnet test --no-build passed 8 unit, 5 integration and 1 architecture tests. PostgreSQL 17 migrations applied locally, EF pending model check clean, verify-foundation.sql rollback test passed. OpenAPI generated 23 paths.
+- npm run lint, npm run typecheck, npm test (4), npm run build and npm run e2e (6 desktop/mobile Chromium) passed. DISPOSABLE_WORKORA=yes node tests/administration.mjs verified 52 HTTP responses across separate workspaces using local PostgreSQL.
+- Next gate is a single owner approval for SIT. Review migrations, use a test mail sink, configure the provisioning allowlist and a durable MFA wrapping key, then run live checks. Keep UAT and PROD separate.
 
 ## Phase 1 — foundation (start here)
 - [x] F01 Inspect repo; confirm stack versions and architecture decisions; record assumptions.

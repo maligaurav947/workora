@@ -279,8 +279,31 @@ Codes: 200 success; 201 created; 202 queued; 204 no content; 400 malformed; 401 
 
 ## Implemented foundation subset
 
-The browser posts JSON with X-Workora set to web. No CORS grants. POST /api/v1/auth/login takes workspace (tenant slug), email and password. A valid password and active membership yield 204 and a ten-minute session cookie. Invalid sign-in returns 401, signed-in retry 409, throttling 429 and missing custom header 403. GET /api/v1/auth/me returns tenantId, companyId and company after revalidating membership and security stamp. POST /api/v1/auth/logout rotates the stamp for all sessions and returns 204. There is no refresh, MFA or password recovery yet. Development schema available at /openapi/v1.json.
+The browser posts JSON with X-Workora set to web. No CORS grants. POST /api/v1/auth/login takes workspace (tenant slug), email and password. A valid password and active membership yield 204 and a ten-minute session cookie. Invalid sign-in returns 401, signed-in retry 409, throttling 429 and missing custom header 403. GET /api/v1/auth/me returns tenantId, companyId and company after revalidating membership and security stamp. POST /api/v1/auth/logout rotates the stamp for all sessions and returns 204. See WK-FE-002 below for account security extensions. Development schema available at /openapi/v1.json.
 
 ### WK-FE-001 Change password
 
 POST `/api/v1/auth/change-password` requires an active workspace session, HTTPS and the X-Workora web header. Send JSON fields `currentPassword` and `newPassword` only. The new password must differ, meet Identity complexity rules and contain 12–256 characters. Success returns 204 and invalidates all account sessions across workspaces. Sign in again. Errors include 400 for invalid credentials or password policy, 401 for an invalid session, 403 for missing request protection and 429 for the shared login rate limit.
+
+### WK-FE-002 Core Platform & Administration
+
+All paths below are relative to `/api/v1`. Use HTTPS, same-origin cookies and `X-Workora: web` on POST. Validation errors return 400, invalid sessions 401, insufficient rights 403, inaccessible IDs 404, stale versions or duplicates 409, throttling 429 and unavailable services 503.
+
+| Method and route | Contract |
+| --- | --- |
+| POST auth/forgot-password | email. Generic 202 queues processing even for unknown addresses. |
+| POST auth/reset-password | email, token, password. A valid 15-minute Identity code confirms ownership, resets lockout and invalidates all sessions. MFA remains required. |
+| POST auth/send-verification and auth/verify-email | Signed-in account. Send an empty object to request, then submit token once. |
+| POST auth/mfa/setup and auth/mfa/verify | Verified email and password required for setup. Enter the returned private Base32 key into a TOTP app. Submit code with an empty password for verification. Sign in again with a fresh six-digit code. |
+| POST auth/login | workspace, email, password and code when enrolled. Five failures trigger Identity lockout. |
+| GET and POST auth/profile | Own account only. Update display name with name and version. |
+| GET auth/sessions | Latest 50 active sessions for this user and company. |
+| POST auth/refresh and auth/sessions/{id}/revoke | Explicit renewal requires both cookies before expiry. Ten-minute windows, one-hour absolute limit. Rotation stores a SHA-256 digest. A stale refresh token revokes that session. |
+| GET administration | Company, caller permissions and permitted records only. Owner-only user and role lists. |
+| POST administration/register | Provisioning allowlist, verified email and MFA required. Submit slug and name. Creates an isolated tenant and owner membership. Sign in under the new slug. |
+| POST administration/company | name and version. |
+| POST administration/items/{kind} | branches, locations, departments or designations. Submit name to create. Include id, version and active to edit. |
+| POST administration/roles | name and grants from the server catalog. Include id and version to change a role. Empty grants remove access. |
+| POST administration/users | New work email only. Creates a passwordless account and queues initial password setup. Share workspace ID separately. |
+| POST administration/access | id, roleId or null, active and version. Changes revoke affected workspace sessions. Owner membership is immutable here. |
+| GET administration/audit?page=1 | Company-scoped audit timeline, 20 entries per page, newest first. |

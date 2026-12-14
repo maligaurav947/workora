@@ -3,7 +3,7 @@ export default defineConfig({
 	testDir: "tests",
 	workers: 1,
 	use: {
-		baseURL: "https://localhost:7241",
+		baseURL: `https://localhost:${Number(process.env.TEST_PORT ?? 7241)}`,
 		ignoreHTTPSErrors: true,
 		launchOptions: { executablePath: process.env.CHROMIUM_PATH },
 	},

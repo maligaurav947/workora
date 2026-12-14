@@ -33,7 +33,7 @@ export function Login({ done }: { done: () => void }) {
 							result.status === 429
 								? "Too many attempts. Try again in a minute."
 								: result.status === 401
-									? "Check your workspace ID, email and password."
+									? "Check your workspace, credentials and authenticator code. Repeated failures temporarily lock your account."
 									: "Sign-in is unavailable. Try again later.",
 					});
 				} catch {
@@ -80,6 +80,19 @@ export function Login({ done }: { done: () => void }) {
 					)}
 				</div>
 			))}
+			<details className="mt-4">
+				<summary>Use authenticator code</summary>
+				<label htmlFor="otp">6-digit code</label>
+				<div className="control">
+					<input
+						id="otp"
+						inputMode="numeric"
+						autoComplete="one-time-code"
+						maxLength={6}
+						{...register("code")}
+					/>
+				</div>
+			</details>
 			{errors.root && <small role="alert">{errors.root.message}</small>}
 			<button type="submit" className="primary" disabled={isSubmitting}>
 				{isSubmitting ? "Signing in…" : "Sign in"}
