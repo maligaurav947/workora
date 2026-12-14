@@ -1,9 +1,9 @@
-name: Workora SIT build
+name: Workora UAT build
 on:
   push:
-    branches: [sit]
+    branches: [uat]
   pull_request:
-    branches: [sit]
+    branches: [uat]
 permissions:
   contents: read
 jobs:
@@ -25,44 +25,30 @@ jobs:
           dotnet publish src/Workora.Api/Workora.Api.csproj -c Release --no-restore --self-contained false -p:UseAppHost=false -o ../artifacts/api
           test -s ../artifacts/api/Workora.Api.dll
           test -s ../workora-web/dist/index.html
-      - name: Upload SIT API
+      - name: Upload UAT API
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: workora-api-sit
+          name: workora-api-uat
           path: artifacts/api/
           if-no-files-found: error
           retention-days: 14
-      - name: Upload SIT UI
+      - name: Upload UAT UI
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: workora-ui-sit
+          name: workora-ui-uat
           path: workora-web/dist/
           if-no-files-found: error
           retention-days: 14
-      - name: Build isolated public preview
-        if: github.event_name == 'push'
-        working-directory: workora-web
-        run: |
-          npm run build:pages
-          grep -q "connect-src 'none'" dist-pages/index.html
-          if grep -rqF '/api/' dist-pages/assets; then
-            echo "Refusing to publish a preview with API routes"
-            exit 1
-          fi
-      - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'push'
-        with:
-          path: workora-web/dist-pages
 
-  setup-sit:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/sit' && vars.WORKORA_SIT_ENABLED == 'true'
+  setup-uat:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/uat' && vars.WORKORA_UAT_ENABLED == 'true'
     needs: verify
     runs-on: ubuntu-latest
-    environment: sit
+    environment: uat
     concurrency:
-      group: workora-sit-schema
+      group: workora-uat-schema
       cancel-in-progress: false
     steps:
       - uses: actions/setup-dotnet@v4
@@ -70,33 +56,15 @@ jobs:
           dotnet-version: '10.0.x'
       - uses: actions/download-artifact@v4
         with:
-          name: workora-api-sit
+          name: workora-api-uat
           path: api
       - name: Apply approved PostgreSQL foundation and seed synthetic member
         working-directory: api
         env:
-          ASPNETCORE_ENVIRONMENT: SIT
-          ConnectionStrings__Workora: ${{ secrets.SIT_MIGRATION_CONNECTION }}
-          WORKORA_FIXTURE_PASSWORD: ${{ secrets.SIT_FIXTURE_PASSWORD }}
+          ASPNETCORE_ENVIRONMENT: UAT
+          ConnectionStrings__Workora: ${{ secrets.UAT_MIGRATION_CONNECTION }}
+          WORKORA_FIXTURE_PASSWORD: ${{ secrets.UAT_FIXTURE_PASSWORD }}
         run: |
           test -n "$ConnectionStrings__Workora"
           test -n "$WORKORA_FIXTURE_PASSWORD"
-          dotnet Workora.Api.dll --setup-sit
-
-  pages:
-    needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/sit'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: sit-pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - name: Deploy public UI preview
-        id: deploy
-        uses: actions/deploy-pages@v4
+          dotnet Workora.Api.dll --setup-uat

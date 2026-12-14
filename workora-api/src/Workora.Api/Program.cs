@@ -9,13 +9,14 @@ using Workora.Organization.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
 var sit = builder.Environment.IsEnvironment("SIT");
-var renderHost = sit ? builder.Configuration["RENDER_EXTERNAL_HOSTNAME"] : null;
-if (sit)
+var uat = builder.Environment.IsEnvironment("UAT");
+var renderHost = (sit || uat) ? builder.Configuration["RENDER_EXTERNAL_HOSTNAME"] : null;
+if (sit || uat)
 {
     var connection = new Npgsql.NpgsqlConnectionStringBuilder(
-        builder.Configuration.GetConnectionString("Workora") ?? throw new InvalidOperationException("Missing SIT database"));
+        builder.Configuration.GetConnectionString("Workora") ?? throw new InvalidOperationException("Missing environment database"));
     if (connection.SslMode != Npgsql.SslMode.VerifyFull || connection.IncludeErrorDetail || connection.LogParameters)
-        throw new InvalidOperationException("SIT requires verified TLS and redacted database errors.");
+        throw new InvalidOperationException("Hosted testing requires verified TLS and redacted database errors.");
 }
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole().AddFilter("Microsoft", LogLevel.None);
@@ -60,9 +61,9 @@ services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
-if (sit && args.Contains("--setup-sit"))
+if ((sit && args.Contains("--setup-sit")) || (uat && args.Contains("--setup-uat")))
 {
-    await SitSetup.RunAsync(app.Services);
+    await TestEnvironmentSetup.RunAsync(app.Services);
     return;
 }
 if (app.Environment.IsDevelopment() && args.Contains("--seed"))
@@ -78,7 +79,7 @@ app.Use(async (ctx, next) =>
     headers.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'";
     headers.XContentTypeOptions = "nosniff";
     headers.CacheControl = "no-store";
-    // Render terminates public TLS. Never trust forwarding headers outside this SIT host.
+    // Render terminates public TLS. Never trust forwarding headers outside the configured host.
     if (renderHost is { Length: > 0 } && ctx.Request.Host.Host.Equals(renderHost, StringComparison.OrdinalIgnoreCase)
         && ctx.Request.Headers["X-Forwarded-Proto"].ToString() == "https")
         ctx.Request.Scheme = "https";

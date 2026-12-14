@@ -195,6 +195,8 @@ Status: Phase 1 in progress. Check an item only after acceptance evidence and te
 | F04–F05 partial | Login, self workspace, logout, membership filters, login history | npm run e2e (4 passed, Chromium desktop and mobile against SQL using restricted runtime grants). xUnit covered header spoofing, no scope, disabled membership and copied-cookie revocation. | Codex 2026-12-14 | Reset, MFA, rotating refresh, replay and expiry tests outstanding. Expand isolation coverage before adding privileged routes. |
 | F08, F10 partial | Login UI, RTK Query, HTTPS hosting, development OpenAPI, setup | Clean npm ci and locked .NET build passed. HTTPS /openapi/v1.json exposed health, login, me and logout. | Codex 2026-12-14 | Full shell, CI, observability and production controls pending. |
 
+| F10 UAT | Promote SIT a03048d to uat with isolated Render and PostgreSQL settings, UAT workflow and no Pages publishing | git diff --cached --check passed. See the UAT Actions run for CI results. | Codex 2026-12-14 | Free testing with synthetic records only |
+
 ## Decision log
 - D01: React/.NET modular monolith with PostgreSQL, web-first and multi-tenant ready (proposal).
 - D02: All selected modules in scope, incremental releases (proposal).

@@ -1,15 +1,16 @@
 services:
   - type: web
-    name: workora-sit
+    name: workora-uat
     runtime: docker
     plan: free
-    branch: sit
+    region: singapore
+    branch: uat
     autoDeployTrigger: checksPass
     dockerfilePath: ./infrastructure/Render.Dockerfile
     dockerContext: .
     healthCheckPath: /health
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
-        value: SIT
+        value: UAT
       - key: ConnectionStrings__Workora
         sync: false

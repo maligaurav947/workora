@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 
-internal static class SitSetup
+internal static class TestEnvironmentSetup
 {
-    // Only this reviewed, additive migration may run unattended on a dedicated SIT database.
+    // Only this reviewed, additive migration may run unattended on a dedicated SIT or UAT database.
     private const string Foundation = "20261214092940_PostgreSqlFoundation";
 
     internal static async Task RunAsync(IServiceProvider services)
