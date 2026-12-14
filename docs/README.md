@@ -5,23 +5,23 @@ Phase 1 development repository for a complete HRMS. Product name is provisional;
 
 ## Start in Codex
 1. Extract this ZIP into a directory, open the Workora folder in Codex, optionally initialize Git (`git init`).
-2. Read AGENTS.md and paste PROMPT.md into Codex. Begin Phase 1, not all modules simultaneously.
+2. Read [AGENTS.md](AGENTS.md) and paste [PROMPT.md](PROMPT.md) into Codex. Begin Phase 1, not all modules simultaneously.
 3. Follow TASKS.md and ROADMAP.md. Review generated code and test output before advancing.
 
 ## Document index
 | File | Purpose |
 |---|---|
-| AGENTS.md | Persistent repository instructions |
-| README.md | Orientation and setup |
-| PRD.md | All 16 modules, feature scope, business rules and acceptance |
-| ARCHITECTURE.md | Stack, topology and implementation boundaries |
-| DATABASE_SCHEMA.md | Logical schema, integrity and SQL examples |
-| API_SPECIFICATION.md | Resource routes and contracts |
-| UI_UX_GUIDELINES.md | Design system and screen inventory |
-| ROADMAP.md | Release plan, effort and dependencies |
-| SECURITY.md | RBAC, tenant isolation, privacy and readiness |
-| TASKS.md | Unchecked development backlog |
-| PROMPT.md | Initial Codex prompt |
+| [AGENTS.md](AGENTS.md) | Project instructions to read before editing |
+| [README.md](README.md) | Orientation and setup |
+| [PRD.md](PRD.md) | All 16 modules, feature scope, business rules and acceptance |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Stack, topology and implementation boundaries |
+| [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) | Logical schema, integrity and SQL examples |
+| [API_SPECIFICATION.md](API_SPECIFICATION.md) | Resource routes and contracts |
+| [UI_UX_GUIDELINES.md](UI_UX_GUIDELINES.md) | Design system and screen inventory |
+| [ROADMAP.md](ROADMAP.md) | Release plan, effort and dependencies |
+| [SECURITY.md](SECURITY.md) | RBAC, tenant isolation, privacy and readiness |
+| [TASKS.md](TASKS.md) | Development backlog and verification evidence |
+| [PROMPT.md](PROMPT.md) | Initial Codex prompt |
 
 ## Run locally
 
