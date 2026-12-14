@@ -1,4 +1,8 @@
 # Development roadmap
+## WK-FE-004 — Workforce & Payroll Management
+
+Employee Management, Attendance & Shift Management, Leave & Holiday Management and Payroll Management form one parent feature. The [work register](TASKS.md#work-register) maps each subtask to its module checklist. Sprint milestones describe implementation order within the feature. Payroll reconciliation and qualified review remain required before release.
+
 ## Delivery strategy
 Build incremental vertical slices. The earlier 24-week schedule is an aggressive overlapping milestone scenario, not a committed delivery date. Begin with the shared platform, employee master and approvals. Gate each release on demonstrated acceptance and security tests. Start payroll policy discovery early; do not release it before parallel reconciliation and qualified review.
 

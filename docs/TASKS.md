@@ -11,6 +11,19 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 | WK-FE-003 | M01 Application Dashboard | feature/WK-FE-003-application-dashboard | Owner approved SIT for b9e8c86 on 2026-12-14 ([PR #1](https://github.com/maligaurav947/workora/pull/1)). Live verification pending | 14 API, 4 UI and 8 browser tests passed locally with SIT 2efdfb0. Both builds and EF model check passed. | — |
 | WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Owner approved SIT on 2026-12-14. SIT passed, awaiting UAT review | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. [SIT CI](https://github.com/maligaurav947/workora/actions/runs/49311209865) passed for c2b284d. Live Chromium verified two sessions revoked, old password rejected, new password accepted, demo password restored and logout. | — |
 | WK-FE-002 | Core Platform & Administration | feature/WK-FE-002-core-platform-administration | Local verification passed, awaiting SIT approval | See below | — |
+| WK-FE-004 | Workforce & Payroll Management | feature/WK-FE-004-workforce-payroll | Planned | M02–M05 and integrated acceptance below | — |
+
+### WK-FE-004 — Workforce & Payroll Management
+
+Track all four modules on this branch. Use one SIT approval and one release entry for the parent. Obtain separate UAT and PROD approvals under the [release cycle](RELEASES.md).
+
+- [ ] WK-FE-004-01 Employee Management (M02)
+- [ ] WK-FE-004-02 Attendance & Shift Management (M03)
+- [ ] WK-FE-004-03 Leave & Holiday Management (M04)
+- [ ] WK-FE-004-04 Payroll Management (M05)
+
+Integrated acceptance requires a synthetic employee, an assigned shift, recorded attendance, an approved leave request and a holiday in the same payroll period. Reconcile payable days and the resulting payslip against an independent calculation using approved policies. Verify that retries cannot double-count inputs and that other tenants cannot access the records.
+
 
 ### WK-FE-002 acceptance checklist
 One feature branch, one SIT approval and one release entry. Test isolation, denial, revocation and successful workflows before promotion.
@@ -69,7 +82,7 @@ Checks above reflect the local MVP only. Hosted acceptance remains open.
 - [ ] M01.07 Company announcements — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M01.QA Verify: Dashboard totals reconcile with source records; unauthorized teams cannot be queried.
 
-### M02 — Employee management (P0)
+### M02 — WK-FE-004-01 — Employee management (P0)
 - [ ] M02.01 Employee directory — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M02.02 Employee profiles — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M02.03 Employee ID generation — schema/domain/API/UI/authorization/audit/tests.
@@ -80,7 +93,7 @@ Checks above reflect the local MVP only. Hosted acceptance remains open.
 - [ ] M02.08 Employee status management — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M02.QA Verify: Concurrent creation cannot duplicate codes; transfer preserves prior department; manager cannot see bank data without permission.
 
-### M03 — Attendance management (P0–P2)
+### M03 — WK-FE-004-02 — Attendance management (P0–P2)
 - [ ] M03.01 Clock in and clock out — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M03.02 Working hours calculation — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M03.03 Attendance history — schema/domain/API/UI/authorization/audit/tests.
@@ -93,7 +106,7 @@ Checks above reflect the local MVP only. Hosted acceptance remains open.
 - [ ] M03.10 Biometric integration — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M03.QA Verify: Retry creates one event; overnight shift and missing punches handled; approved correction recalculates without deleting raw events; device replay is safe.
 
-### M04 — Leave management (P0–P1)
+### M04 — WK-FE-004-03 — Leave management (P0–P1)
 - [ ] M04.01 Apply for leave — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M04.02 Leave balance — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M04.03 Leave approval workflow — schema/domain/API/UI/authorization/audit/tests.
@@ -104,7 +117,7 @@ Checks above reflect the local MVP only. Hosted acceptance remains open.
 - [ ] M04.08 Team leave calendar — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M04.QA Verify: Concurrent requests cannot overspend balance; cancellation reverses once; carry-forward rerun is idempotent.
 
-### M05 — Payroll management (P1)
+### M05 — WK-FE-004-04 — Payroll management (P1)
 - [ ] M05.01 Salary structure — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M05.02 Monthly payroll processing — schema/domain/API/UI/authorization/audit/tests.
 - [ ] M05.03 Allowances and deductions — schema/domain/API/UI/authorization/audit/tests.
