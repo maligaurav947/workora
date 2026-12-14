@@ -1,0 +1,266 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { api } from "../../services/baseApi";
+import { Brand } from "../../components/Brand";
+import { request } from "../administration/Controls";
+import "./services.css";
+
+type Row = {
+	id: string;
+	details: string;
+	status: string;
+	submittedUtc: string;
+};
+type Overview = {
+	requests: Row[];
+	notifications: {
+		id: string;
+		details: string;
+		status: string;
+		decidedUtc: string;
+	}[];
+	inbox: (Omit<Row, "status"> & { requester: string })[] | null;
+	report: { status: string; count: number }[];
+	company: boolean;
+	from: string;
+	to: string;
+};
+const services = api.injectEndpoints({
+	endpoints: (builder) => ({
+		employeeServices: builder.query<Overview, string>({
+			query: (range) => `employee-services${range}`,
+			keepUnusedDataFor: 0,
+		}),
+	}),
+});
+function when(value: string) {
+	return new Date(value).toLocaleString();
+}
+export function EmployeeServices() {
+	const [range, setRange] = useState("");
+	const {
+		currentData: data,
+		isFetching,
+		error,
+		refetch,
+	} = services.useEmployeeServicesQuery(range, { pollingInterval: 30000 });
+	const [draft, setDraft] = useState({ id: crypto.randomUUID(), details: "" });
+	const [busy, setBusy] = useState(false);
+	const [message, setMessage] = useState("");
+	async function act(path: string, success: string) {
+		setBusy(true);
+		setMessage("");
+		try {
+			await request(path, path === "requests" ? draft : {});
+			if (path === "requests")
+				setDraft({ id: crypto.randomUUID(), details: "" });
+			setMessage(success);
+			await refetch();
+		} catch (e) {
+			setMessage(e instanceof Error ? e.message : "Unable to save. Try again.");
+		} finally {
+			setBusy(false);
+		}
+	}
+	const total = data?.report.reduce((sum, x) => sum + x.count, 0) ?? 0;
+	return (
+		<>
+			<header>
+				<Brand />
+				<Link to="/app/dashboard">← Dashboard</Link>
+			</header>
+			<div className="overview services">
+				<div className="panel-title">
+					<h1>Employee self-service</h1>
+					<button
+						type="button"
+						disabled={busy || isFetching}
+						onClick={() => refetch()}
+					>
+						Refresh
+					</button>
+				</div>
+				<div role="status">{busy ? "Saving…" : message}</div>
+				{error ? (
+					<p role="alert">
+						{"status" in error && error.status === 403
+							? "Access denied."
+							: "Could not load requests. Refresh or sign in again."}
+					</p>
+				) : !data ? (
+					<p role="status">Loading requests…</p>
+				) : (
+					<div className="panels">
+						<div>
+							<section>
+								<h2>New request</h2>
+								<form
+									onSubmit={(e) => {
+										e.preventDefault();
+										void act("requests", "Request submitted.");
+									}}
+								>
+									<label htmlFor="details">What do you need?</label>
+									<textarea
+										id="details"
+										rows={3}
+										required
+										maxLength={500}
+										disabled={busy}
+										value={draft.details}
+										onChange={(e) =>
+											setDraft({
+												id: crypto.randomUUID(),
+												details: e.target.value,
+											})
+										}
+										placeholder="For example, an employment confirmation letter"
+									/>
+									<p>
+										Company reviewers can read this request. Leave out
+										confidential information.
+									</p>
+									<button
+										type="submit"
+										disabled={busy || !draft.details.trim()}
+									>
+										Submit request
+									</button>
+								</form>
+							</section>
+							{data.inbox && (
+								<section>
+									<h2>Review queue</h2>
+									{!data.inbox.length && <p>No requests awaiting review.</p>}
+									<ul>
+										{data.inbox.map((row) => (
+											<li key={row.id}>
+												<b>{row.requester}</b> · {when(row.submittedUtc)}
+												<p>{row.details}</p>
+												<button
+													type="button"
+													disabled={busy}
+													onClick={() =>
+														act(
+															`requests/${row.id}/approve`,
+															"Request approved.",
+														)
+													}
+												>
+													Approve
+												</button>
+												<button
+													type="button"
+													disabled={busy}
+													onClick={() =>
+														act(
+															`requests/${row.id}/reject`,
+															"Request rejected.",
+														)
+													}
+												>
+													Reject
+												</button>
+											</li>
+										))}
+									</ul>
+								</section>
+							)}
+							<section>
+								<h2>My latest requests</h2>
+								{!data.requests.length && <p>No requests submitted yet.</p>}
+								<ul>
+									{data.requests.map((row) => (
+										<li key={row.id}>
+											<b>{row.status}</b> · {when(row.submittedUtc)}
+											<p>{row.details}</p>
+										</li>
+									))}
+								</ul>
+							</section>
+						</div>
+						<div>
+							<section>
+								<h2>Notifications</h2>
+								{!data.notifications.length && <p>No unread updates.</p>}
+								<ul>
+									{data.notifications.map((row) => (
+										<li key={row.id}>
+											<b>{row.status}</b> · {when(row.decidedUtc)}
+											<p>{row.details}</p>
+											<button
+												type="button"
+												disabled={busy}
+												onClick={() =>
+													act(`notifications/${row.id}/read`, "Marked as read.")
+												}
+											>
+												Mark as read
+											</button>
+										</li>
+									))}
+								</ul>
+							</section>
+							<section>
+								<h2>{data.company ? "Company" : "My"} request report</h2>
+								<p>Submission dates in UTC · up to 366 days</p>
+								<form
+									onSubmit={(e) => {
+										e.preventDefault();
+										const f = new FormData(e.currentTarget);
+										const from = String(f.get("from")),
+											to = String(f.get("to"));
+										if (
+											from > to ||
+											Date.parse(to) - Date.parse(from) > 365 * 86400000
+										) {
+											setMessage("Choose a valid range of up to 366 days.");
+											return;
+										}
+										setMessage("");
+										setRange(`?from=${from}&to=${to}`);
+									}}
+								>
+									<label>
+										From
+										<input
+											type="date"
+											name="from"
+											required
+											defaultValue={data.from}
+										/>
+									</label>
+									<label>
+										Through
+										<input
+											type="date"
+											name="to"
+											required
+											defaultValue={data.to}
+										/>
+									</label>
+									<button type="submit">Apply dates</button>
+								</form>
+								<h3>Total requests · {total}</h3>
+								{["Pending", "Approved", "Rejected"].map((status) => {
+									const count =
+										data.report.find((x) => x.status === status)?.count ?? 0;
+									return (
+										<div key={status}>
+											{status} · {count}
+											<progress
+												aria-label={status}
+												value={count}
+												max={total || 1}
+											/>
+										</div>
+									);
+								})}
+							</section>
+						</div>
+					</div>
+				)}
+			</div>
+		</>
+	);
+}

@@ -66,3 +66,23 @@ public sealed class Session : CompanyRow
     public DateTime Expires { get; set; } = DateTime.UtcNow.AddMinutes(10);
     public bool Revoked { get; set; }
 }
+
+public sealed class ServiceRequest : CompanyRow
+{
+    public Guid Requester { get; init; }
+    [MaxLength(500)] public required string Details { get; init; }
+    public DateTime SubmittedUtc { get; init; } = DateTime.UtcNow;
+    [ConcurrencyCheck] public string Status { get; private set; } = "Pending";
+    public Guid? Reviewer { get; private set; }
+    public DateTime? DecidedUtc { get; private set; }
+    public bool Read { get; set; }
+
+    public bool Decide(Guid actor, bool approve)
+    {
+        if (actor == Requester || Status != "Pending") return false;
+        Reviewer = actor;
+        Status = approve ? "Approved" : "Rejected";
+        DecidedUtc = DateTime.UtcNow;
+        return true;
+    }
+}

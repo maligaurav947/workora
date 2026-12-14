@@ -284,3 +284,7 @@ The executable PostgreSQL baseline is in workora-api/src/Workora.Infrastructure/
 ## WK-FE-002 physical PostgreSQL schema
 
 CoreAdministration adds versioned Companies and TenantUsers, ownership and nullable role assignment. A composite tenant/company/role foreign key prevents foreign role assignment. OrganizationItems stores independently managed branches, locations, departments and designations. AccessRoles holds company-specific named permission sets. Both support optimistic updates. All new scoped tables use tenant/company/id composite keys referencing Companies. Sessions records subject, security stamp, start, expiry and revocation. SessionRotation adds a concurrency-checked digest. AuditEntries records actor, action, target, UTC timestamp and trace without credentials. Runtime grants permit reads and inserts only on audit history. Identity adds display name, encrypted authenticator material and last accepted TOTP step.
+
+### ServiceRequests
+
+The company-scoped request row stores the requester, details, UTC submission time, status, optional reviewer and UTC decision time, and a read flag. Status is an optimistic concurrency token. An unread decision supplies the in-app notification. Changes and audit entries commit together. No external delivery is scheduled.
