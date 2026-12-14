@@ -11,17 +11,58 @@ public sealed class Tenant
 
 public sealed class Company
 {
+    [ConcurrencyCheck] public Guid Version { get; set; } = Guid.NewGuid();
     public Guid TenantId { get; init; }
     public Guid Id { get; init; }
-    [MaxLength(200)] public required string LegalName { get; init; }
+    [MaxLength(200)] public required string LegalName { get; set; }
 }
 
 public sealed class Membership
 {
+    public bool Owner { get; init; }
+    public Guid? RoleId { get; set; }
+    [ConcurrencyCheck] public Guid Version { get; set; } = Guid.NewGuid();
     public Guid TenantId { get; init; }
     public Guid UserId { get; init; }
     public Guid CompanyId { get; init; }
     public bool Active { get; set; }
     public Company Company { get; init; } = null!;
     public Tenant Tenant { get; init; } = null!;
+}
+
+public abstract class CompanyRow
+{
+    public Guid TenantId { get; init; }
+    public Guid CompanyId { get; init; }
+    public Guid Id { get; init; } = Guid.NewGuid();
+}
+public sealed class OrgItem : CompanyRow
+{
+    public required string Kind { get; init; }
+    [MaxLength(120)] public required string Name { get; set; }
+    public bool Active { get; set; } = true;
+    [ConcurrencyCheck] public Guid Version { get; set; } = Guid.NewGuid();
+}
+public sealed class AccessRole : CompanyRow
+{
+    [MaxLength(120)] public required string Name { get; set; }
+    public string Grants { get; set; } = "";
+    [ConcurrencyCheck] public Guid Version { get; set; } = Guid.NewGuid();
+}
+public sealed class AuditEntry : CompanyRow
+{
+    public Guid Actor { get; init; }
+    public required string Action { get; init; }
+    public Guid Target { get; init; }
+    public required string Trace { get; init; }
+    public DateTime AtUtc { get; init; } = DateTime.UtcNow;
+}
+public sealed class Session : CompanyRow
+{
+    public Guid UserId { get; init; }
+    public required string Stamp { get; init; }
+    [ConcurrencyCheck] public string? RefreshHash { get; set; }
+    public DateTime Started { get; init; } = DateTime.UtcNow;
+    public DateTime Expires { get; set; } = DateTime.UtcNow.AddMinutes(10);
+    public bool Revoked { get; set; }
 }

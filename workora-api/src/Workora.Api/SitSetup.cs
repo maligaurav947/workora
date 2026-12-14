@@ -2,22 +2,25 @@ using Microsoft.EntityFrameworkCore;
 
 internal static class SitSetup
 {
-    // Only this reviewed, additive migration may run unattended on a dedicated SIT database.
+    // Only this explicit migration sequence may run unattended on a dedicated SIT database.
     private const string Foundation = "20261214092940_PostgreSqlFoundation";
 
     internal static async Task RunAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<PlatformDb>().Database;
-        if (!database.GetMigrations().SequenceEqual([Foundation]) ||
-            (await database.GetAppliedMigrationsAsync()).Any(m => m != Foundation))
+        string[] allowed = [Foundation, "20261214144509_CoreAdministration", "20261214145406_SessionRotation"];
+        if (!database.GetMigrations().SequenceEqual(allowed) ||
+            (await database.GetAppliedMigrationsAsync()).Any(m => !allowed.Contains(m)))
             throw new InvalidOperationException("Database migration review required.");
         await database.MigrateAsync();
         await Fixture.CreateAsync(services);
         await database.ExecuteSqlRawAsync("""
             GRANT USAGE ON SCHEMA public TO workora_app;
             GRANT SELECT ON "Tenants", "Companies", "TenantUsers", "AspNetUserClaims" TO workora_app;
-            GRANT SELECT, UPDATE ON "AspNetUsers" TO workora_app;
+            GRANT INSERT ON "Tenants" TO workora_app;
+            GRANT SELECT, INSERT, UPDATE ON "Companies", "TenantUsers", "AspNetUsers", "OrganizationItems", "AccessRoles", "Sessions" TO workora_app;
+            GRANT SELECT, INSERT ON "AuditEntries" TO workora_app;
             GRANT INSERT ON "LoginHistory" TO workora_app;
             """);
     }

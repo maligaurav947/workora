@@ -160,3 +160,90 @@ small {
 		font-size: 31px;
 	}
 }
+
+.panel {
+	overflow-wrap: anywhere;
+	padding-block: 2rem;
+}
+.panel h2 {
+	font-size: 1.4rem;
+	letter-spacing: -0.02em;
+	margin: 1.4rem 0 0.6rem;
+	text-transform: capitalize;
+}
+.panel p {
+	margin-bottom: 1rem;
+}
+.panel nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	padding-bottom: 1rem;
+	border-bottom: 1px solid var(--border);
+}
+.panel nav button {
+	border: 1px solid var(--border);
+	border-radius: 2rem;
+	padding: 0.4rem 0.8rem;
+	text-transform: capitalize;
+	font-size: 0.9rem;
+}
+.panel button[aria-pressed="true"] {
+	background: var(--brand);
+	color: white;
+}
+.panel details,
+.action {
+	padding: 1rem 0;
+	border-bottom: 1px solid var(--border);
+}
+summary {
+	cursor: pointer;
+}
+.action label {
+	display: block;
+	margin: 0.7rem 0;
+}
+.action input:not([type="checkbox"]),
+.action select {
+	display: block;
+	width: 100%;
+	border: 1px solid var(--border);
+	border-radius: 0.6rem;
+	padding: 0.6rem 0.8rem;
+	margin-top: 0.35rem;
+	font-weight: 400;
+}
+.action input[type="checkbox"] {
+	width: 1rem;
+	height: 1rem;
+	margin-right: 0.65rem;
+	vertical-align: middle;
+	accent-color: var(--brand);
+}
+.action input:focus-visible {
+	outline: 3px solid #918bfa;
+	outline-offset: 2px;
+}
+.action .primary {
+	margin-top: 0.8rem;
+	height: 44px;
+}
+main:has(.panel) {
+	grid-template-columns: minmax(240px, 30%) minmax(0, 1fr);
+}
+main:has(.panel) aside {
+	min-height: 0;
+}
+.panel,
+.panel form {
+	width: min(100%, 660px);
+}
+article {
+	min-width: 0;
+}
+@media (max-width: 760px) {
+	.panel {
+		padding: 0;
+	}
+}

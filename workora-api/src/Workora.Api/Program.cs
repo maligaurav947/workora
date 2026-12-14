@@ -1,3 +1,4 @@
+using Workora.Organization.Domain;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
@@ -28,7 +29,13 @@ services.AddOpenApi();
 services.AddDbContext<PlatformDb>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("Workora")));
 services.AddScoped<IWorkspaceDirectory, WorkspaceDirectory>();
 services.AddIdentityCore<Account>(o => o.Password.RequiredLength = 12)
-    .AddEntityFrameworkStores<PlatformDb>().AddSignInManager();
+    .AddEntityFrameworkStores<PlatformDb>().AddSignInManager().AddDefaultTokenProviders();
+services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromMinutes(15));
+services.AddSingleton<Authenticator>();
+services.AddHttpContextAccessor();
+services.AddScoped<Administration>();
+services.AddSingleton<RecoveryMail>();
+services.AddHostedService(sp => sp.GetRequiredService<RecoveryMail>());
 services.AddAuthentication(IdentityConstants.ApplicationScheme).AddCookie(IdentityConstants.ApplicationScheme, o =>
 {
     o.Cookie.Name = "__Host-Workora";
@@ -37,16 +44,25 @@ services.AddAuthentication(IdentityConstants.ApplicationScheme).AddCookie(Identi
     o.Cookie.SameSite = SameSiteMode.Strict;
     o.ExpireTimeSpan = TimeSpan.FromMinutes(10);
     o.SlidingExpiration = false;
+    o.Events.OnSigningOut = c => { c.Response.Cookies.Delete(SessionRotation.Cookie, new CookieOptions { Secure = true, Path = "/" }); return Task.CompletedTask; };
+    o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
+    o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
     o.Events.OnValidatePrincipal = async ctx =>
     {
         var sp = ctx.HttpContext.RequestServices;
         var user = await sp.GetRequiredService<SignInManager<Account>>().ValidateSecurityStampAsync(ctx.Principal);
-        if (user is { Active: true, TwoFactorEnabled: false } && !(user.LockoutEnd > DateTimeOffset.UtcNow)
+        if (user is { Active: true } && !(user.LockoutEnd > DateTimeOffset.UtcNow)
             && ctx.Principal?.FindFirstValue("workspace") is string slug
             && await sp.GetRequiredService<IWorkspaceDirectory>().FindAsync(user.Id, slug) is Workspace current
             && current.TenantId.ToString() == ctx.Principal.FindFirstValue("tenant")
-            && current.CompanyId.ToString() == ctx.Principal.FindFirstValue("company"))
+            && current.CompanyId.ToString() == ctx.Principal.FindFirstValue("company")
+            && Guid.TryParse(ctx.Principal.FindFirstValue("sid"), out var sid)
+            && await sp.GetRequiredService<PlatformDb>().Set<Session>().SingleOrDefaultAsync(s => s.Id == sid && s.TenantId == current.TenantId && s.CompanyId == current.CompanyId && s.UserId == user.Id && s.Stamp == user.SecurityStamp && !s.Revoked && s.Expires > DateTime.UtcNow) is Session session)
+        {
+            ctx.HttpContext.Items["account"] = user;
+            ctx.HttpContext.Items["session"] = session;
             ctx.HttpContext.Items["current"] = current;
+        }
         else ctx.RejectPrincipal();
     };
 });
@@ -76,6 +92,7 @@ app.Use(async (ctx, next) =>
 {
     var headers = ctx.Response.Headers;
     headers.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'";
+    headers["Referrer-Policy"] = "no-referrer";
     headers.XContentTypeOptions = "nosniff";
     headers.CacheControl = "no-store";
     // Render terminates public TLS. Never trust forwarding headers outside this SIT host.
@@ -99,25 +116,50 @@ app.UseAuthorization();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapGet("/health", () => Results.Ok());
 var auth = app.MapGroup("/api/v1/auth");
-auth.MapPost("/login", async (Login input, SignInManager<Account> sign, IWorkspaceDirectory directory, PlatformDb db) =>
+auth.MapSecurity();
+auth.MapPost("/refresh", SessionRotation.Renew).RequireAuthorization("member").RequireRateLimiting("login");
+auth.MapRecovery();
+app.MapAdministration();
+auth.MapPost("/login", async (Login input, SignInManager<Account> sign, IWorkspaceDirectory directory, PlatformDb db, Authenticator otp) =>
 {
     if (sign.Context.User.Identity?.IsAuthenticated == true) return Results.Conflict();
     if (!input.IsValid()) return Results.BadRequest();
     var account = await sign.UserManager.FindByNameAsync(input.Email);
     Workspace? scope = null;
-    if (account is { Active: true, TwoFactorEnabled: false } &&
+    if (account is { Active: true } &&
         (await sign.CheckPasswordSignInAsync(account, input.Password, true)).Succeeded)
-        scope = await directory.FindAsync(account.Id, input.Workspace);
+    {
+        if (!account.TwoFactorEnabled || otp.Accept(account, input.Code))
+        {
+            if (account.TwoFactorEnabled)
+            {
+                account.AccessFailedCount = 0;
+                if (!(await sign.UserManager.UpdateAsync(account)).Succeeded) return Results.Unauthorized();
+            }
+            scope = await directory.FindAsync(account.Id, input.Workspace);
+        }
+        else await sign.UserManager.AccessFailedAsync(account);
+    }
+    var sid = Guid.NewGuid();
+    string? refresh = null;
+    if (scope != null && account != null)
+    {
+        var session = new Session { TenantId = scope.TenantId, CompanyId = scope.CompanyId, Id = sid, UserId = account.Id, Stamp = account.SecurityStamp! };
+        refresh = SessionRotation.Issue(session);
+        db.Add(session);
+        db.Add(new AuditEntry { TenantId = scope.TenantId, CompanyId = scope.CompanyId, Actor = account.Id, Action = "login", Target = sid, Trace = sign.Context.TraceIdentifier });
+    }
     db.Add(new LoginEvent(Guid.NewGuid(), account?.Id, DateTime.UtcNow, scope != null));
     await db.SaveChangesAsync();
     if (scope is null || account is null) return Results.Unauthorized();
+    SessionRotation.Set(sign.Context, refresh!);
     await sign.SignInWithClaimsAsync(account, false, [
-        new Claim("workspace", input.Workspace), new Claim("tenant", scope.TenantId.ToString()),
+        new Claim("sid",sid.ToString()),new Claim("workspace", input.Workspace), new Claim("tenant", scope.TenantId.ToString()),
         new Claim("company", scope.CompanyId.ToString())]);
     return Results.NoContent();
 }).RequireRateLimiting("login");
 auth.MapGet("/me", (HttpContext ctx) => (Workspace)ctx.Items["current"]!).RequireAuthorization("member");
-auth.MapPost("/change-password", async (ChangePassword input, HttpContext ctx, UserManager<Account> users) =>
+auth.MapPost("/change-password", async (ChangePassword input, HttpContext ctx, UserManager<Account> users, PlatformDb db) =>
 {
     if (input.CurrentPassword is not { Length: > 0 and <= 256 } ||
         input.NewPassword is not { Length: >= 12 and <= 256 } ||
@@ -126,14 +168,16 @@ auth.MapPost("/change-password", async (ChangePassword input, HttpContext ctx, U
     var user = await users.GetUserAsync(ctx.User);
     if (user is null) return Results.Unauthorized();
     // Identity verifies the current password and rotates the security stamp atomically.
+    db.Record(ctx, "password.changed", user.Id);
     var result = await users.ChangePasswordAsync(user, input.CurrentPassword, input.NewPassword);
     if (!result.Succeeded) return Results.BadRequest();
     await ctx.SignOutAsync(IdentityConstants.ApplicationScheme);
     return Results.NoContent();
 }).RequireAuthorization("member").RequireRateLimiting("login");
-auth.MapPost("/logout", async (HttpContext ctx, UserManager<Account> users) =>
+auth.MapPost("/logout", async (HttpContext ctx, UserManager<Account> users, PlatformDb db) =>
 {
     var user = await users.GetUserAsync(ctx.User);
+    db.Record(ctx, "logout.all", ((Session)ctx.Items["session"]!).Id);
     if (user == null || !(await users.UpdateSecurityStampAsync(user)).Succeeded) return Results.Conflict();
     await ctx.SignOutAsync(IdentityConstants.ApplicationScheme);
     return Results.NoContent();

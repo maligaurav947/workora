@@ -13,8 +13,10 @@ public class AuthTests
 {
     [Theory]
     [InlineData(true)]
+    [InlineData(false, true)]
     [InlineData(false)]
-    public async Task MembershipIsRecheckedAndSessionRevoked(bool changePassword)
+    [InlineData(null)]
+    public async Task MembershipIsRecheckedAndSessionRevoked(bool? changePassword, bool lockout = false)
     {
         var name = Guid.NewGuid().ToString();
         using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.ConfigureServices(s =>
@@ -41,10 +43,21 @@ public class AuthTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path + "me")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await LoginAs("mine")).StatusCode);
         client.DefaultRequestHeaders.Add("X-Workora", "web");
+        if (lockout)
+        {
+            var correct = password;
+            password = Guid.NewGuid().ToString();
+            for (var i = 0; i < 5; i++) Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAs("mine")).StatusCode);
+            password = correct;
+            Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAs("mine")).StatusCode);
+            await db.Entry(user).ReloadAsync();
+            Assert.True(user.LockoutEnd > DateTimeOffset.UtcNow);
+            return;
+        }
         Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAs("other")).StatusCode);
         var result = await LoginAs("mine");
         Assert.Equal(HttpStatusCode.NoContent, result.StatusCode);
-        var cookie = result.Headers.GetValues("Set-Cookie").Single();
+        var cookie = result.Headers.GetValues("Set-Cookie").Single(x => x.StartsWith("__Host-Workora="));
         Assert.Contains("httponly", cookie.ToLowerInvariant());
         Assert.Contains("secure", cookie.ToLowerInvariant());
         client.DefaultRequestHeaders.Add("Cookie", cookie.Split(';')[0]);
@@ -52,12 +65,25 @@ public class AuthTests
         var body = await client.GetStringAsync(path + "me");
         Assert.Contains("Synthetic", body);
         Assert.DoesNotContain(user.UserName, body);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/v1/administration/audit")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/v1/administration/roles", new { name = "Test", grants = Array.Empty<string>() })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync(path + "sessions/" + Guid.NewGuid() + "/revoke", null)).StatusCode);
         member.Active = false;
         await db.SaveChangesAsync();
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path + "me")).StatusCode);
         member.Active = true;
         await db.SaveChangesAsync();
-        if (changePassword)
+        if (changePassword is null)
+        {
+            var refresh = result.Headers.GetValues("Set-Cookie").Single(x => x.StartsWith("__Host-WorkoraRefresh="));
+            client.DefaultRequestHeaders.Remove("Cookie");
+            client.DefaultRequestHeaders.Add("Cookie", cookie.Split(';')[0] + "; " + refresh.Split(';')[0]);
+            Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync(path + "refresh", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync(path + "refresh", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path + "me")).StatusCode);
+            return;
+        }
+        if (changePassword == true)
         {
             Task<HttpResponseMessage> Change(string current, string next) =>
                 client.PostAsJsonAsync(path + "change-password", new ChangePassword(current, next));

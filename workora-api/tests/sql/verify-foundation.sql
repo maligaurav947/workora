@@ -14,8 +14,8 @@ BEGIN
     END IF;
     INSERT INTO "Tenants" ("Id","Slug","Active") VALUES (other_tenant,'fk-test',true);
     BEGIN
-        INSERT INTO "TenantUsers" ("TenantId","CompanyId","UserId","Active")
-            SELECT other_tenant,"CompanyId","UserId",true FROM "TenantUsers";
+        INSERT INTO "TenantUsers" ("TenantId","CompanyId","UserId","Active","Version","Owner")
+            SELECT other_tenant,"CompanyId","UserId",true,gen_random_uuid(),false FROM "TenantUsers";
         RAISE EXCEPTION 'Cross-tenant company accepted';
     EXCEPTION WHEN foreign_key_violation THEN
         GET STACKED DIAGNOSTICS failed_constraint = CONSTRAINT_NAME;
