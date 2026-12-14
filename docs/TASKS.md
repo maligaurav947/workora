@@ -9,7 +9,7 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
 | WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Owner approved SIT on 2026-12-14. SIT passed, awaiting UAT review | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. [SIT CI](https://github.com/maligaurav947/workora/actions/runs/49311209865) passed for c2b284d. Live Chromium verified two sessions revoked, old password rejected, new password accepted, demo password restored and logout. | — |
-| WK-FE-002 | Core Platform & Administration | feature/WK-FE-002-core-platform-administration | Local verification passed, awaiting SIT approval | See below | — |
+| WK-FE-002 | Core Platform & Administration | feature/WK-FE-002-core-platform-administration | SIT deployed, hosted acceptance partial | See below | — |
 
 ### WK-FE-002 acceptance checklist
 One feature branch, one SIT approval and one release entry. Test isolation, denial, revocation and successful workflows before promotion.
@@ -33,7 +33,7 @@ One feature branch, one SIT approval and one release entry. Test isolation, deni
 
 ### WK-FE-002 local verification · 2026-12-14
 
-Checks above reflect the local MVP only. Hosted acceptance remains open.
+Checks above reflect the local MVP only. Hosted results follow below.
 
 - 01–03. Private Development pickup, verification, TOTP enrollment, replay denial, password setup and reset, used-code denial and session invalidation. Codes expire after 15 minutes. Public SMTP delivery and time-based expiration were not exercised.
 - 04–06. Two cookie rotation and replay denial, individual revocation, all-session logout, Identity lockout and profile persistence. User unlock via password recovery. No administrator override.
@@ -41,7 +41,8 @@ Checks above reflect the local MVP only. Hosted acceptance remains open.
 - 12–16. Passwordless invitation, role assignment, MFA gate, effective permissions, denied branch and audit access, immediate grant removal, owner audit timeline.
 - API build passed. dotnet test --no-build passed 8 unit, 5 integration and 1 architecture tests. PostgreSQL 17 migrations applied locally, EF pending model check clean, verify-foundation.sql rollback test passed. OpenAPI generated 23 paths.
 - npm run lint, npm run typecheck, npm test (4), npm run build and npm run e2e (6 desktop/mobile Chromium) passed. DISPOSABLE_WORKORA=yes node tests/administration.mjs verified 52 HTTP responses across separate workspaces using local PostgreSQL.
-- Next gate is a single owner approval for SIT. Review migrations, use a test mail sink, configure the provisioning allowlist and a durable MFA wrapping key, then run live checks. Keep UAT and PROD separate.
+- Owner approved SIT on December 14. [GitHub Actions](https://github.com/maligaurav947/workora/actions/runs/49316581507) passed. Both migrations applied directly to Neon SIT. Render deployed 2efdfb0. Live Chromium verified recovery navigation, two logins, profile, audit denial, renewal, selective revocation and logout.
+- Pending SIT checks include email delivery, verification, MFA enrollment and privileged administration. Configure a private test mail sink, authorize the wrapping key and designate a provisioning account. No UAT or PROD promotion.
 
 ## Phase 1 — foundation (start here)
 - [x] F01 Inspect repo; confirm stack versions and architecture decisions; record assumptions.
