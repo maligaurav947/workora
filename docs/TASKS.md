@@ -9,7 +9,7 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
 | WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Owner approved SIT on 2026-12-14. Live verification pending | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. | — |
-| WK-FE-003 | M01 Application Dashboard | feature/WK-FE-003-application-dashboard | First slice, awaiting review | 11 API, 4 UI and 6 browser tests passed locally. Both builds and EF model check passed. | — |
+| WK-FE-003 | M01 Application Dashboard | feature/WK-FE-003-application-dashboard | Owner approved SIT for b9e8c86 on 2026-12-14 ([PR #1](https://github.com/maligaurav947/workora/pull/1)). Live verification pending | 11 API, 4 UI and 6 browser tests passed locally. Both builds and EF model check passed. | — |
 
 
 ## Phase 1 — foundation (start here)
