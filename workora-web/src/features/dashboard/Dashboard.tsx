@@ -37,6 +37,9 @@ export function Dashboard({
 					<h1>{summary.company}</h1>
 					<div>Workspace ID · {summary.workspace}</div>
 				</div>
+				<Link className="services-link" to="/app/services">
+					Employee self-service · Requests, notifications and reports →
+				</Link>
 				<div className="panels">
 					<section aria-label="Company announcements">
 						<div className="panel-title">

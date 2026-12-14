@@ -1,6 +1,6 @@
 // Destructive only to a disposable, freshly seeded development fixture. Never use hosted data.
 import { request } from "playwright";
-import { randomBytes, createHmac } from "node:crypto";
+import { randomUUID, randomBytes, createHmac } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -129,6 +129,27 @@ await call(
 	204,
 	third,
 );
+const submission = { id: randomUUID(), details: "Request employment letter" };
+const services = "employee-services";
+const action = "requests/" + submission.id;
+await call("requests", submission, 204, third);
+await call("requests", submission, 204, third);
+await call(action + "/approve", {}, 403, third);
+assert.equal((await call(services)).requests.length, 0);
+assert.equal((await call(services, null, 200, third)).inbox, null);
+const queue = await call(services, null, 200, second);
+assert.equal(queue.inbox.length, 1);
+assert.equal(queue.inbox[0].id, submission.id);
+assert.deepEqual(queue.report, [{ status: "Pending", count: 1 }]);
+await call(action + "/approve", {}, 204, second);
+await call(action + "/reject", {}, 409, second);
+await call("notifications/" + submission.id + "/read", {}, 404, second);
+const mine = await call(services, null, 200, third);
+assert.equal(mine.notifications[0].status, "Approved");
+assert.equal(mine.company, false);
+assert.deepEqual(mine.report, [{ status: "Approved", count: 1 }]);
+await call("notifications/" + submission.id + "/read", {}, 204, third);
+assert.equal((await call(services, null, 200, third)).notifications.length, 0);
 await call(admin + "/items/departments", { name: "Needs MFA" }, 403, third);
 const enrolled = await call(
 	"auth/mfa/setup",

@@ -287,10 +287,14 @@ CoreAdministration adds versioned Companies and TenantUsers, ownership and nulla
 
 ## WK-FE-004 physical implementation
 
-Run WorkforcePayroll, WorkforceEvidence and PreserveVoidedDrafts in order. Review the membership alternate key and the payslip index replacement. Employee association includes tenant, company and user. Employee codes are unique per tenant. EmployeeRow references the company-scoped employee key. Employee profile changes retain EmploymentHistory. The read-only vault supplies already-scanned objects, and EmployeeDocuments stores scoped references.
+After EmployeeServices, run WorkforcePayroll, WorkforceEvidence and PreserveVoidedDrafts in order. Review the membership alternate key and the payslip index replacement. Employee association includes tenant, company and user. Employee codes are unique per tenant. EmployeeRow references the company-scoped employee key. Employee profile changes retain EmploymentHistory. The read-only vault supplies already-scanned objects, and EmployeeDocuments stores scoped references.
 
 Shifts use the local start date and UTC instants. PunchEvents remain append-only, with a unique device event key per company. WorkRequests holds approval state. LeaveLedger holds signed annual movements. Reservation debits available leave immediately. Approval releases the reservation and posts the debit atomically. Rejection or cancellation returns the reserved or consumed amount once.
 
 SalaryVersions use a month start. Payslips store calculation evidence, actor separation and immutable amounts. The partial unique index allows one non-voided payslip per employee and month. Do not downgrade after replacing a voided draft without reviewing data and index compatibility. Preserve the expanded schema during application rollback.
 
 The command transaction takes a company advisory lock before checking state and commits the receipt, change and audit together. Request coordinates are excluded from the digest. In SIT apply the grants in SitSetup.cs using the migration account. Runtime grants prevent edits to history, raw events, salary versions, ledger and frozen amounts.
+
+### ServiceRequests
+
+The company-scoped request row stores the requester, details, UTC submission time, status, optional reviewer and UTC decision time, and a read flag. Status is an optimistic concurrency token. An unread decision supplies the in-app notification. Changes and audit entries commit together. No external delivery is scheduled.

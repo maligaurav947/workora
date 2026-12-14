@@ -12,6 +12,7 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 | WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Owner approved SIT on 2026-12-14. SIT passed, awaiting UAT review | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. [SIT CI](https://github.com/maligaurav947/workora/actions/runs/49311209865) passed for c2b284d. Live Chromium verified two sessions revoked, old password rejected, new password accepted, demo password restored and logout. | — |
 | WK-FE-002 | Core Platform & Administration | feature/WK-FE-002-core-platform-administration | Local verification passed, awaiting SIT approval | See below | — |
 | WK-FE-004 | Workforce & Payroll Management | feature/WK-FE-004-workforce-payroll | Local MVP verified, payroll review pending | M02–M05 and integrated acceptance below | 2026-12-14 |
+| WK-FE-008 / WK-FE-009 / WK-FE-010 | Employee self-service, request analytics and notifications | feature/WK-FE-008-employee-services | Owner approved SIT including migration and grants for 9cac486 on 2026-12-14 ([PR #2](https://github.com/maligaurav947/workora/pull/2)). Live verification pending | Local 17 API, 4 UI, 8 browser tests and multi-user PostgreSQL scenario passed | — |
 
 ### WK-FE-004 — Workforce & Payroll Management
 
@@ -27,7 +28,7 @@ Integrated acceptance requires a synthetic employee, an assigned shift, recorded
 
 #### Local MVP verification · 2026-12-14
 
-Checked items cover the local simulation. The API and UI built successfully. All 19 backend tests including PostgreSQL integration, 6 UI tests and 10 desktop/mobile browser checks passed. EF reported no pending model changes.
+Checked items cover the local simulation. The API and UI built successfully. After integrating SIT commit 6b46eba on the feature branch, all 22 backend tests including PostgreSQL integration, 6 UI tests and 10 desktop/mobile browser checks passed. EF reported no pending model changes.
 
 The synthetic four-day schedule included one corrected workday, one paid holiday, one paid leave day and one absence. Expected net pay was (4000 + 400) × 3/4 + 100 − 75 − 25 = 3300. The test also exercised draft voiding, separate payroll approvals and restricted payslip access.
 
@@ -274,3 +275,11 @@ Signed-in dashboard, session details, company-wide configured notices and profil
 
 - workora-web — `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run build:pages`, `npm run e2e` with Chromium and the disposable PostgreSQL fixture.
 - workora-api — `dotnet build --no-restore`, `dotnet test --no-build`, `dotnet ef migrations has-pending-model-changes --no-build --project src/Workora.Infrastructure --startup-project src/Workora.Api`.
+
+### WK-FE-008 / WK-FE-009 / WK-FE-010 · Employee services
+
+One branch and review cover the request lifecycle. Members submit and track general requests. Authorized reviewers approve or reject them. Employees receive in-app updates and can mark them read. Reports aggregate by submission date and current status with separate company rights.
+
+Local checks included npm run lint, npm run typecheck, npm test, npm run build, dotnet build, dotnet test, EF migration consistency, npm run e2e and node tests/administration.mjs against disposable PostgreSQL. Confirmed duplicate handling, scoped reporting, conflicting decisions, notification ownership and permission denial.
+
+Remaining scope includes HR-specific self-service transactions, M15 source reports and exports, configurable multi-step workflows and external notifications. Next review migration and permissions before SIT. No production rollout.

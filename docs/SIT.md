@@ -58,3 +58,7 @@ Company settings use the prefix Workforce__TENANT__COMPANY__ where each ID is a 
 - Grant payroll.prepare, payroll.approve and payroll.finalize to different verified MFA users. The subject cannot process their own payslip. The company owner has no implicit payroll or private document permissions. Use the separate employees.documents.manage grant for custodians.
 
 Payroll simulation uses scheduled days only. The preparer enters a minimum number of worked minutes for a full day, proration divisor and reviewed manual inputs. Paid holidays and approved paid leave count once. Basic and allowance round separately to two decimals, midpoint away from zero. Employer contributions remain separate. The adjustment reference must contain no sensitive data. One employee is processed at a time. No real payments, automatic statutory calculations, tax filing or settlement clearance. Require independent payroll review before actual use.
+
+### Employee services rollout
+
+Review the additive EmployeeServices migration and runtime grants before SIT integration. The application role needs SELECT, INSERT and UPDATE on ServiceRequests. Identity also queries AspNetUserTokens on failed MFA checks, which returned HTTP 500 under the earlier role. The setup adds SELECT only on this Identity table. Review that access before running setup. Test with a disposable database and mail pickup. Assign requests.review only to authorized reviewers and requests.report separately to company reporting staff. Ensure a second secure reviewer is available for the first reviewer's own requests.

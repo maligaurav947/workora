@@ -9,7 +9,7 @@ internal static class SitSetup
     {
         using var scope = services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<PlatformDb>().Database;
-        string[] allowed = [Foundation, "20261214144509_CoreAdministration", "20261214145406_SessionRotation", "20261214154017_WorkforcePayroll", "20261214154643_WorkforceEvidence", "20261214155251_PreserveVoidedDrafts"];
+        string[] allowed = [Foundation, "20261214144509_CoreAdministration", "20261214145406_SessionRotation", "20261214152138_EmployeeServices", "20261214154017_WorkforcePayroll", "20261214154643_WorkforceEvidence", "20261214155251_PreserveVoidedDrafts"];
         if (!database.GetMigrations().SequenceEqual(allowed) ||
             (await database.GetAppliedMigrationsAsync()).Any(m => !allowed.Contains(m)))
             throw new InvalidOperationException("Database migration review required.");
@@ -18,8 +18,9 @@ internal static class SitSetup
         await database.ExecuteSqlRawAsync("""
             GRANT USAGE ON SCHEMA public TO workora_app;
             GRANT SELECT ON "Tenants", "Companies", "TenantUsers", "AspNetUserClaims" TO workora_app;
+            GRANT SELECT ON "AspNetUserTokens" TO workora_app;
             GRANT INSERT ON "Tenants" TO workora_app;
-            GRANT SELECT, INSERT, UPDATE ON "Companies", "TenantUsers", "AspNetUsers", "OrganizationItems", "AccessRoles", "Sessions" TO workora_app;
+            GRANT SELECT, INSERT, UPDATE ON "Companies", "TenantUsers", "AspNetUsers", "OrganizationItems", "AccessRoles", "Sessions", "ServiceRequests" TO workora_app;
             GRANT SELECT, INSERT ON "AuditEntries" TO workora_app;
             GRANT INSERT ON "LoginHistory" TO workora_app;
             GRANT SELECT,INSERT ON "EmploymentHistory","Shifts","PunchEvents","Holidays","LeaveTypes","LeaveLedger","SalaryVersions","CommandReceipts" TO workora_app;

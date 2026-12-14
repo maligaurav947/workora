@@ -339,6 +339,53 @@ namespace Workora.Infrastructure.Migrations
                     b.ToTable("OrganizationItems", (string)null);
                 });
 
+            modelBuilder.Entity("Workora.Organization.Domain.ServiceRequest", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DecidedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("Read")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("Requester")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("Reviewer")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SubmittedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TenantId", "CompanyId", "Id");
+
+                    b.HasIndex("Requester");
+
+                    b.HasIndex("Reviewer");
+
+                    b.HasIndex("TenantId", "CompanyId", "Requester", "SubmittedUtc");
+
+                    b.ToTable("ServiceRequests", (string)null);
+                });
+
             modelBuilder.Entity("Workora.Organization.Domain.Session", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -954,6 +1001,26 @@ namespace Workora.Infrastructure.Migrations
 
             modelBuilder.Entity("Workora.Organization.Domain.OrgItem", b =>
                 {
+                    b.HasOne("Workora.Organization.Domain.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Workora.Organization.Domain.ServiceRequest", b =>
+                {
+                    b.HasOne("Account", null)
+                        .WithMany()
+                        .HasForeignKey("Requester")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Account", null)
+                        .WithMany()
+                        .HasForeignKey("Reviewer")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Workora.Organization.Domain.Company", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "CompanyId")

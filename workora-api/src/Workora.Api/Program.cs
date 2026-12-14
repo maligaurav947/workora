@@ -125,6 +125,7 @@ auth.MapRecovery();
 app.MapAdministration();
 app.MapWorkforce();
 app.MapFallbackToFile("/app/workforce", "index.html");
+app.MapEmployeeServices();
 auth.MapPost("/login", async (Login input, SignInManager<Account> sign, IWorkspaceDirectory directory, PlatformDb db, Authenticator otp) =>
 {
     if (sign.Context.User.Identity?.IsAuthenticated == true) return Results.Conflict();
@@ -191,6 +192,7 @@ app.MapFallbackToFile("/", "index.html");
 app.MapFallbackToFile("/auth/login", "index.html");
 app.MapFallbackToFile("/app/profile", "index.html");
 app.MapFallbackToFile("/app/dashboard", "index.html");
+app.MapFallbackToFile("/app/services", "index.html");
 app.Run();
 
 

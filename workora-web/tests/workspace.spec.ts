@@ -42,6 +42,28 @@ test("sign in through the API and revoke the session", async ({ page }) => {
 		),
 	).toBeTruthy();
 	await page.getByRole("button", { name: "Refresh dashboard" }).click();
+	await page.getByRole("link", { name: /Employee self-service/ }).click();
+	await page.reload();
+	await expect(page.getByText("Review queue")).toHaveCount(0);
+	await page
+		.getByLabel("What do you need?")
+		.fill("Employment letter " + test.info().project.name);
+	await page.getByRole("button", { name: "Submit request" }).click();
+	await expect(page.getByText("Request submitted.")).toBeVisible();
+	await expect(
+		page.getByText("Employment letter " + test.info().project.name),
+	).toBeVisible();
+	await expect(page.getByText("My request report")).toBeVisible();
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBeTruthy();
+	await page.getByLabel("From", { exact: true }).fill("2001-01-01");
+	await page.getByLabel("Through").fill("2001-01-31");
+	await page.getByRole("button", { name: "Apply dates" }).click();
+	await expect(page.getByText("Total requests · 0")).toBeVisible();
+	await page.getByRole("link", { name: /Dashboard/ }).click();
 	await page.getByRole("link", { name: /My profile/ }).click();
 	await page.getByRole("button", { name: "Change password" }).click();
 	await page.getByRole("button", { name: "Cancel" }).click();

@@ -328,3 +328,12 @@ The dashboard links to `/app/workforce`. The current API groups commands under `
 | salary | payroll.prepare. Supply employeeId, effective month in day, basic, allowance and three-letter currency. |
 | run | payroll.prepare. Supply employeeId, day, minimumMinutes, divisor, reference and adjustments (bonus, otherDeduction, pf, esic, pt, tds, employer, settlement). All amounts are synthetic inputs. |
 | advance, void | Supply employeeId, payslip id and expected status. The server determines the next permitted stage. Makers may withdraw early drafts. An independent approver may void a submitted calculation. |
+
+### Employee services · WK-FE-008 / WK-FE-009 / WK-FE-010
+
+All paths below use the authenticated v1 API and the current session's company. POST requires the Workora header. The UI is at `/app/services`.
+
+- GET `/employee-services?from=YYYY-MM-DD&to=YYYY-MM-DD` returns the member's latest 50 requests, up to 50 unread decisions and the oldest 50 pending requests from others for verified MFA reviewers with `requests.review`. Other members receive a null inbox. The report counts all requests by current status for the inclusive UTC submission dates (default last 30 days, maximum 366). Scope is personal unless the secure member holds `requests.report`, which enables company totals. Filters affect only the report.
+- POST `/requests` accepts a client-generated UUID `id` and plain-text `details` (1–500 trimmed characters). Retrying an identical submission returns 204. Reusing the ID for a different submission returns 409.
+- POST `/requests/{id}/approve` or `/requests/{id}/reject` requires review rights. No self-review. One final decision, with 409 on conflicting updates. Repeating the same decision by the same reviewer returns 204.
+- POST `/notifications/{id}/read` marks the member's decision as read. The ID is the request ID. Other users receive 404.

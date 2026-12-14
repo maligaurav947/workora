@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Workora.Organization.Domain;
 using Workora.Organization.Application;
 
-internal sealed class Administration(PlatformDb db, IHttpContextAccessor accessor, IConfiguration config)
+internal sealed partial class Administration(PlatformDb db, IHttpContextAccessor accessor, IConfiguration config)
 {
     private HttpContext Context => accessor.HttpContext!;
     private Workspace Scope => (Workspace)Context.Items["current"]!;
