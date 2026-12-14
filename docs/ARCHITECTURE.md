@@ -1,8 +1,8 @@
 # Architecture
 ## Stack and topology
-React + TypeScript + Vite; Tailwind CSS and shadcn/ui; Redux Toolkit and RTK Query; React Hook Form + Zod; TanStack Table, Recharts, React Router; ASP.NET Core Web API, ASP.NET Core Identity, policy authorization, EF Core, SQL Server; SignalR; Hangfire; Redis only when justified; Azure Blob or S3-compatible storage; Serilog and OpenTelemetry; OpenAPI; xUnit, Vitest/React Testing Library and Playwright; Docker and GitHub Actions. Future React Native app consumes same API.
+React + TypeScript + Vite; Tailwind CSS and shadcn/ui; Redux Toolkit and RTK Query; React Hook Form + Zod; TanStack Table, Recharts, React Router; ASP.NET Core Web API, ASP.NET Core Identity, policy authorization, EF Core, PostgreSQL; SignalR; Hangfire; Redis only when justified; Azure Blob or S3-compatible storage; Serilog and OpenTelemetry; OpenAPI; xUnit, Vitest/React Testing Library and Playwright; Docker and GitHub Actions. Future React Native app consumes same API.
 
-Web/mobile/careers → HTTPS reverse proxy → tenant resolution, auth, rate limit, validation → modular monolith → SQL Server + object storage + worker + email adapter. Use a shared database initially; database-per-tenant is an optional future deployment mode. One tenant is a security boundary; company and branch are organizational scopes inside it. Support single-company deployment via one tenant/company.
+Web/mobile/careers → HTTPS reverse proxy → tenant resolution, auth, rate limit, validation → modular monolith → PostgreSQL + object storage + worker + email adapter. Use a shared database initially; database-per-tenant is an optional future deployment mode. One tenant is a security boundary; company and branch are organizational scopes inside it. Support single-company deployment via one tenant/company.
 
 ## Repository layout
 ```text

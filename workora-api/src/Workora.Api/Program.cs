@@ -8,6 +8,15 @@ using Workora.Organization.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
+var sit = builder.Environment.IsEnvironment("SIT");
+var renderHost = sit ? builder.Configuration["RENDER_EXTERNAL_HOSTNAME"] : null;
+if (sit)
+{
+    var connection = new Npgsql.NpgsqlConnectionStringBuilder(
+        builder.Configuration.GetConnectionString("Workora") ?? throw new InvalidOperationException("Missing SIT database"));
+    if (connection.SslMode != Npgsql.SslMode.VerifyFull || connection.IncludeErrorDetail || connection.LogParameters)
+        throw new InvalidOperationException("SIT requires verified TLS and redacted database errors.");
+}
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole().AddFilter("Microsoft", LogLevel.None);
 services.AddProblemDetails(o => o.CustomizeProblemDetails = p =>
@@ -16,7 +25,7 @@ services.AddProblemDetails(o => o.CustomizeProblemDetails = p =>
     p.ProblemDetails.Extensions["code"] = $"HTTP_{p.ProblemDetails.Status}";
 });
 services.AddOpenApi();
-services.AddDbContext<PlatformDb>(o => o.UseSqlServer(builder.Configuration.GetConnectionString("Workora")));
+services.AddDbContext<PlatformDb>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("Workora")));
 services.AddScoped<IWorkspaceDirectory, WorkspaceDirectory>();
 services.AddIdentityCore<Account>(o => o.Password.RequiredLength = 12)
     .AddEntityFrameworkStores<PlatformDb>().AddSignInManager();
@@ -51,6 +60,11 @@ services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
+if (sit && args.Contains("--setup-sit"))
+{
+    await SitSetup.RunAsync(app.Services);
+    return;
+}
 if (app.Environment.IsDevelopment() && args.Contains("--seed"))
 {
     await Fixture.CreateAsync(app.Services);
@@ -64,7 +78,12 @@ app.Use(async (ctx, next) =>
     headers.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'";
     headers.XContentTypeOptions = "nosniff";
     headers.CacheControl = "no-store";
-    if (!ctx.Request.IsHttps || (HttpMethods.IsPost(ctx.Request.Method) &&
+    // Render terminates public TLS. Never trust forwarding headers outside this SIT host.
+    if (renderHost is { Length: > 0 } && ctx.Request.Host.Host.Equals(renderHost, StringComparison.OrdinalIgnoreCase)
+        && ctx.Request.Headers["X-Forwarded-Proto"].ToString() == "https")
+        ctx.Request.Scheme = "https";
+    var liveness = HttpMethods.IsGet(ctx.Request.Method) && ctx.Request.Path == "/health";
+    if ((!ctx.Request.IsHttps && !liveness) || (HttpMethods.IsPost(ctx.Request.Method) &&
         ctx.Request.Headers["X-Workora"].ToString() != "web"))
     {
         ctx.Response.StatusCode = 403;

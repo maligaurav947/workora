@@ -56,6 +56,33 @@ jobs:
         with:
           path: workora-web/dist-pages
 
+  setup-sit:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/sit' && vars.WORKORA_SIT_ENABLED == 'true'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: sit
+    concurrency:
+      group: workora-sit-schema
+      cancel-in-progress: false
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          name: workora-api-sit
+          path: api
+      - name: Apply approved PostgreSQL foundation and seed synthetic member
+        working-directory: api
+        env:
+          ASPNETCORE_ENVIRONMENT: SIT
+          ConnectionStrings__Workora: ${{ secrets.SIT_MIGRATION_CONNECTION }}
+          WORKORA_FIXTURE_PASSWORD: ${{ secrets.SIT_FIXTURE_PASSWORD }}
+        run: |
+          test -n "$ConnectionStrings__Workora"
+          test -n "$WORKORA_FIXTURE_PASSWORD"
+          dotnet Workora.Api.dll --setup-sit
+
   pages:
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/sit'

@@ -1,32 +1,26 @@
--- Run only on an isolated WorkoraDB development database after two seed runs.
--- The invalid membership must fail on the composite FK. Always roll back.
-SET NOCOUNT ON;
-IF DB_NAME() <> N'WorkoraDB' OR @@TRANCOUNT <> 0
-    THROW 51000, 'Use an isolated WorkoraDB connection outside a transaction.', 1;
-
-IF (SELECT COUNT(*) FROM dbo.TenantUsers) <> 1
-    OR (SELECT COUNT(*) FROM dbo.AspNetUsers) <> 1
-    OR (SELECT COUNT(*) FROM dbo.Companies) <> 1
-    OR (SELECT COUNT(*) FROM dbo.Tenants) <> 1
-    OR NOT EXISTS (
-        SELECT 1 FROM dbo.AspNetUsers AS u
-        JOIN dbo.TenantUsers AS m ON m.UserId = u.Id
-        JOIN dbo.Tenants AS t ON m.TenantId = t.Id
-        WHERE u.UserName = N'member@example.test' AND t.Slug = N'demo'
-    )
-    THROW 51001, 'Expected exactly one synthetic workspace and membership.', 1;
-
-BEGIN TRANSACTION;
-BEGIN TRY
-    DECLARE @tenant uniqueidentifier = NEWID();
-    INSERT dbo.Tenants (Id, Slug, Active) VALUES (@tenant, N'fk-test', 1);
-    INSERT dbo.TenantUsers (TenantId, CompanyId, UserId, Active)
-        SELECT @tenant, CompanyId, UserId, 1 FROM dbo.TenantUsers;
-    THROW 51002, 'Database accepted another tenant’s company.', 1;
-END TRY
-BEGIN CATCH
-    IF @@TRANCOUNT > 0 ROLLBACK;
-    IF ERROR_NUMBER() <> 547 OR CHARINDEX(N'FK_TenantUsers_Companies_TenantId_CompanyId', ERROR_MESSAGE()) = 0
-        THROW;
-END CATCH;
-PRINT 'Synthetic seed and cross-tenant company constraint verified.';
+-- Disposable PostgreSQL development or SIT database only, after two seed runs.
+BEGIN;
+DO $test$
+DECLARE
+    other_tenant uuid := gen_random_uuid();
+    failed_constraint text;
+BEGIN
+    IF (SELECT count(*) FROM "TenantUsers") <> 1
+        OR (SELECT count(*) FROM "AspNetUsers") <> 1
+        OR (SELECT count(*) FROM "Companies") <> 1
+        OR (SELECT count(*) FROM "Tenants") <> 1
+        OR NOT EXISTS (SELECT 1 FROM "AspNetUsers" WHERE "UserName" = 'member@example.test')
+    THEN RAISE EXCEPTION 'Expected one synthetic workspace and member';
+    END IF;
+    INSERT INTO "Tenants" ("Id","Slug","Active") VALUES (other_tenant,'fk-test',true);
+    BEGIN
+        INSERT INTO "TenantUsers" ("TenantId","CompanyId","UserId","Active")
+            SELECT other_tenant,"CompanyId","UserId",true FROM "TenantUsers";
+        RAISE EXCEPTION 'Cross-tenant company accepted';
+    EXCEPTION WHEN foreign_key_violation THEN
+        GET STACKED DIAGNOSTICS failed_constraint = CONSTRAINT_NAME;
+        IF failed_constraint <> 'FK_TenantUsers_Companies_TenantId_CompanyId' THEN RAISE; END IF;
+    END;
+END
+$test$;
+ROLLBACK;

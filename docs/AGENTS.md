@@ -4,7 +4,7 @@ Read README.md, PRD.md, ARCHITECTURE.md, DATABASE_SCHEMA.md, API_SPECIFICATION.m
 
 ## Operating rules
 - Inspect repository and existing code first. Do not overwrite unrelated work. If empty, scaffold Phase 1 only; do not create all modules as empty placeholders.
-- Use React + TypeScript + Vite, ASP.NET Core Web API, EF Core, SQL Server; modular monolith with domain/application/infrastructure boundaries. Choose mutually compatible supported versions, record exact versions and lock dependencies. Never silently change stack.
+- Use React + TypeScript + Vite, ASP.NET Core Web API, EF Core, PostgreSQL; modular monolith with domain/application/infrastructure boundaries. Choose mutually compatible supported versions, record exact versions and lock dependencies. Never silently change stack.
 - Implement vertical slices: migration, domain rules, authorization, API contract, UI, tests and documentation. No fake success, production mock data or unimplemented buttons presented as complete.
 - Every tenant-owned query, write, FK, cache key, job, export and file must be tenant-aware. Enforce authorization server-side including field-level privacy. No cross-tenant bypass for convenience.
 - Do not hardcode statutory rates, invent company policies, store secrets, log tokens or sensitive personal data, or send live payroll/email/payment during development. Use synthetic fixtures and test adapters.

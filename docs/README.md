@@ -1,7 +1,7 @@
 # Workora HRMS
 **Work smarter. Manage better.** Enterprise Workforce Management Platform.
 
-Phase 1 development repository for a complete HRMS. Product name is provisional; trademark/domain availability not verified. Proposed names: `workora-hrms`, `workora-web`, `Workora.Api`, `WorkoraDB`, future Workora Mobile.
+Phase 1 development repository for a complete HRMS. Product name is provisional; trademark/domain availability not verified. Proposed names: `workora-hrms`, `workora-web`, `Workora.Api`, `workora database`, future Workora Mobile.
 
 ## Start in Codex
 1. Extract this ZIP into a directory, open the Workora folder in Codex, optionally initialize Git (`git init`).
@@ -20,6 +20,7 @@ Phase 1 development repository for a complete HRMS. Product name is provisional;
 | [UI_UX_GUIDELINES.md](UI_UX_GUIDELINES.md) | Design system and screen inventory |
 | [ROADMAP.md](ROADMAP.md) | Release plan, effort and dependencies |
 | [SECURITY.md](SECURITY.md) | RBAC, tenant isolation, privacy and readiness |
+| [SIT.md](SIT.md) | Render and Neon setup |
 | [TASKS.md](TASKS.md) | Development backlog and verification evidence |
 | [PROMPT.md](PROMPT.md) | Initial Codex prompt |
 
@@ -34,11 +35,11 @@ cp -R workora-web/dist/. workora-api/src/Workora.Api/wwwroot/
 dotnet dev-certs https --trust
 ```
 
-Use a disposable development SQL Server with synthetic data only. Compose runs Developer edition under Microsoft's license on 127.0.0.1 port 14331. Supply MSSQL_SA_PASSWORD through your secret manager for SQL initialization. Keep the same password when reusing the volume. Use a separate migration connection with database creation rights. Set ConnectionStrings__Workora in the process environment, never in the project. The format for local connections is `Server=127.0.0.1,14331;Database=WorkoraDB;User Id=<login>;Password=<secret>;Encrypt=True;TrustServerCertificate=True`. Trust the self-signed certificate only on isolated loopback.
+Use a disposable PostgreSQL 17 database with synthetic data. Set POSTGRES_PASSWORD through a local secret manager and supply ConnectionStrings__Workora in the environment. For the loopback-only Compose service use `Host=127.0.0.1;Port=54329;Database=workora;Username=workora_owner;Password=<secret>;SSL Mode=Disable`. Remote SIT connections require VerifyFull. See [SIT hosting](SIT.md).
 
 ```bash
 docker compose up -d
-# Wait for SQL Server readiness before running EF.
+# Wait for PostgreSQL readiness before running EF.
 (cd workora-api && dotnet ef migrations script --idempotent --project src/Workora.Infrastructure --startup-project src/Workora.Api -o /tmp/workora.sql)
 # Inspect the generated script against the empty development database.
 (cd workora-api && dotnet ef database update --project src/Workora.Infrastructure --startup-project src/Workora.Api)
@@ -48,10 +49,10 @@ export ASPNETCORE_ENVIRONMENT=Development
 dotnet run --no-build --project workora-api/src/Workora.Api -- --seed
 ```
 
-Seed is explicit and idempotent. In a fresh disposable WorkoraDB, run the seed twice, then execute workora-api/tests/sql/verify-foundation.sql with a development migration login before starting the API. The script rolls back the attempted invalid membership. The workspace is `demo` and the account is `member@example.test`. Before serving requests, switch ConnectionStrings__Workora to a dedicated runtime principal with SELECT on Tenants, Companies, TenantUsers, AspNetUsers and AspNetUserClaims, UPDATE on AspNetUsers and INSERT only on LoginHistory. Never run the web service as sa. Keep fixture credentials in the test shell only.
+Seed is explicit and idempotent. In a fresh disposable workora database, run the seed twice, then execute workora-api/tests/sql/verify-foundation.sql with a development migration login before starting the API. The script rolls back the attempted invalid membership. The workspace is `demo` and the account is `member@example.test`. Before serving requests, switch ConnectionStrings__Workora to a dedicated runtime principal with SELECT on Tenants, Companies, TenantUsers, AspNetUsers and AspNetUserClaims, UPDATE on AspNetUsers and INSERT only on LoginHistory. Never run the web service as the database owner. Keep fixture credentials in the test shell only.
 
 ```bash
-unset WORKORA_FIXTURE_PASSWORD MSSQL_SA_PASSWORD
+unset WORKORA_FIXTURE_PASSWORD POSTGRES_PASSWORD
 dotnet run --no-build --project workora-api/src/Workora.Api --urls https://localhost:7241
 ```
 
@@ -61,7 +62,7 @@ Open /auth/login on that origin. Development OpenAPI is at /openapi/v1.json. /he
 
 Run `cd workora-api && dotnet restore --locked-mode && dotnet build --no-restore && dotnet test --no-build` for the backend and `cd workora-web && npm ci && npm run build` for the frontend. The verification script runs both plus frontend checks and the EF model check.
 
-Use `docker compose -f infrastructure/compose.build.yml build api` with Compose 2.17+ and BuildKit for the combined image. The web Dockerfile exports static assets only. The standalone API target omits web assets. Supply a mounted HTTPS certificate, Kestrel configuration and runtime database credentials through deployment configuration. The root Compose file is for local SQL Server.
+Use `docker compose -f infrastructure/compose.build.yml build api` with Compose 2.17+ and BuildKit for the combined image. The web Dockerfile exports static assets only. The standalone API target omits web assets. Supply a mounted HTTPS certificate, Kestrel configuration and runtime database credentials through deployment configuration. The root Compose file is for local PostgreSQL.
 
 ## Security boundary
 

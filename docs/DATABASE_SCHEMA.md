@@ -1,5 +1,5 @@
 # Logical database schema
-SQL Server / EF Core. This is a planning data dictionary, not runnable DDL. Choose physical nullability, lengths, indexes, enums and migrations during each slice. Use `uniqueidentifier` PK, `nvarchar` text, `decimal(19,4)` amounts, `decimal(9,4)` quantities/percentages, `date` business dates, `datetime2` UTC timestamps, `time` local shift times, integer minutes, `bit` flags and `rowversion` optimistic concurrency. All tables have Id unless a composite key is appropriate; tenant-owned tables include TenantId and appropriate CompanyId scope, created/updated actor/time where appropriate. Global Tenants, Users and permission catalog have no tenant ownership; user security tables use appropriate global/tenant ownership. Never soft-delete immutable ledgers, snapshots or audits. Use ASP.NET Identity equivalent tables rather than duplicating credential storage.
+PostgreSQL 17 / EF Core with Npgsql. This is a planning data dictionary, not runnable DDL. Choose physical nullability, lengths, indexes, enums and migrations during each slice. Use `uuid` PK, `varchar` text, `decimal(19,4)` amounts, `decimal(9,4)` quantities/percentages, `date` business dates, `timestamptz` UTC timestamps, `time` local shift times, integer minutes, `boolean` flags and `xmin` optimistic concurrency. All tables have Id unless a composite key is appropriate; tenant-owned tables include TenantId and appropriate CompanyId scope, created/updated actor/time where appropriate. Global Tenants, Users and permission catalog have no tenant ownership; user security tables use appropriate global/tenant ownership. Never soft-delete immutable ledgers, snapshots or audits. Use ASP.NET Identity equivalent tables rather than duplicating credential storage.
 
 ## Conceptual ERD
 ```mermaid
@@ -277,39 +277,6 @@ erDiagram
 - Unique tenant employee code; filtered unique work email if company policy requires; atomic number sequence. Unique employee/day projection; event idempotency per operation/actor and vendor device/external event; one active asset allocation via filtered unique index. Unique employee/payroll run and prevent multiple finalized regular runs per company/period unless defined correction run. Unique balance employee/type/year and unique ledger reference/action. Prevent overlapping effective periods with transaction/locking plus validation. Index tenant+employee+date for attendance/leave/payroll, tenant+status for approval inbox, tenant+department for directory. Check positive durations, date ordering, permitted state, currency and amount precision; signed adjustment amounts allowed by domain.
 - Balance projections and ledgers reconciled; raw attendance immutable; correction history separate; finalized payroll immutable; versioned policies with immutable snapshots; workflow steps reference published version. Idempotency hash rejects key reuse with changed payload. Database migrations reviewed, tested forward and recovery path; no auto destructive prod migrations.
 
-## Illustrative SQL (partial)
-```sql
-CREATE TABLE dbo.Tenants (
- Id uniqueidentifier NOT NULL DEFAULT NEWSEQUENTIALID() PRIMARY KEY,
- Name nvarchar(200) NOT NULL,
- Slug nvarchar(100) NOT NULL UNIQUE,
- Status tinyint NOT NULL DEFAULT 1
-);
-CREATE TABLE dbo.Employees (
- Id uniqueidentifier NOT NULL DEFAULT NEWSEQUENTIALID() PRIMARY KEY,
- TenantId uniqueidentifier NOT NULL REFERENCES dbo.Tenants(Id),
- EmployeeCode nvarchar(30) NOT NULL,
- FirstName nvarchar(100) NOT NULL,
- LastName nvarchar(100) NULL,
- WorkEmail nvarchar(254) NULL,
- JoinDate date NOT NULL,
- Status tinyint NOT NULL DEFAULT 1,
- CreatedAt datetime2 NOT NULL DEFAULT SYSUTCDATETIME(),
- RowVersion rowversion,
- CONSTRAINT UQ_Employee_Tenant_Id UNIQUE(TenantId,Id),
- CONSTRAINT UQ_Employee_Code UNIQUE(TenantId,EmployeeCode)
-);
-CREATE TABLE dbo.AttendanceEvents (
- Id uniqueidentifier NOT NULL DEFAULT NEWSEQUENTIALID() PRIMARY KEY,
- TenantId uniqueidentifier NOT NULL,
- EmployeeId uniqueidentifier NOT NULL,
- EventType tinyint NOT NULL CHECK(EventType IN (1,2,3,4)),
- EventTimeUtc datetime2 NOT NULL,
- Source nvarchar(30) NOT NULL,
- IdempotencyKey nvarchar(100) NOT NULL,
- FOREIGN KEY(TenantId,EmployeeId) REFERENCES dbo.Employees(TenantId,Id),
- UNIQUE(TenantId,EmployeeId,IdempotencyKey)
-);
-CREATE INDEX IX_Attendance_EmployeeTime ON dbo.AttendanceEvents(TenantId,EmployeeId,EventTimeUtc);
-```
-EventType: 1 clock in, 2 clock out, 3 break start, 4 break end. Example omits company FK and other fields; not production-ready. For LeaveRequests add composite employee and leave-type FKs, CHECK(ToDate >= FromDate), CHECK(TotalUnits > 0), concurrency token and ledger transaction. The full EF migrations and physical schema are implementation tasks, not included.
+## Physical schema
+
+The executable PostgreSQL baseline is in workora-api/src/Workora.Infrastructure/Migrations. Use the EF script command in README.md for review. Verify company isolation with workora-api/tests/sql/verify-foundation.sql. No SQL Server data conversion is included. Attendance and payroll constraints remain planned until the corresponding module migrations.

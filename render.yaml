@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: workora-sit
+    runtime: docker
+    plan: free
+    branch: sit
+    autoDeployTrigger: checksPass
+    dockerfilePath: ./infrastructure/Render.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: SIT
+      - key: ConnectionStrings__Workora
+        sync: false

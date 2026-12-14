@@ -4,7 +4,7 @@ Status: Phase 1 in progress. Check an item only after acceptance evidence and te
 ## Phase 1 — foundation (start here)
 - [x] F01 Inspect repo; confirm stack versions and architecture decisions; record assumptions.
 - [x] F02 Scaffold solution, module boundaries, frontend, lint/typecheck/test/build scripts.
-- [ ] F03 Local SQL Server and Docker, environment config and secret handling; synthetic seed fixtures.
+- [ ] F03 Local PostgreSQL and Docker, environment config and secret handling; synthetic seed fixtures.
 - [ ] F04 Identity, login/logout/reset, MFA, refresh rotation and session revocation.
 - [ ] F05 Tenant membership, tenant context and composite FK pattern; isolation integration tests.
 - [ ] F06 Roles, permissions, scopes, policies and backend field authorization.
@@ -190,14 +190,16 @@ Status: Phase 1 in progress. Check an item only after acceptance evidence and te
 | F02 documentation | Moved all 11 Markdown files into docs and linked the README index | Verified tracked paths and link targets with Python and git ls-files | Codex 2026-12-14 | Continue F03 |
 | F02 layout | Layered backend, project-local tests, React layout, build scripts | ./scripts/verify.sh passed (10 .NET, 1 Vitest, lint, types, builds, EF model). npm run e2e -- -g keyboard passed desktop and mobile. SQL script identical. docker compose -f infrastructure/compose.build.yml config --quiet passed. | Codex 2026-12-14 | F03 container builds and persistence pending. Authenticated E2E not rerun for move. |
 | F10 partial | Public SIT preview via GitHub Pages after verification | npm run lint, npm run typecheck, npm test (2 passed), npm run build:pages. Preview bundle contains no API routes. | Codex 2026-12-14 | Requires Pages source GitHub Actions. Full hosting remains separate. |
+| F03, F04, F10 partial | PostgreSQL baseline, TLS, restricted role, opt-in SIT setup, Render blueprint | dotnet restore --locked-mode, dotnet build, dotnet test --no-build (10 passed), EF model check, Release publish, repeated --setup-sit, verify-foundation.sql, npm run e2e (4 passed), login and logout via preview proxy | Codex 2026-12-14 | Verify managed hosting and Docker build. MFA, recovery and refresh rotation still pending. |
 | F03 partial | SQL Server 2022 CU22, EF Foundation migration, local Compose config, development-only seed | dotnet ef migrations has-pending-model-changes (none), dotnet ef migrations script --idempotent, dotnet ef database update, dotnet run --no-build --project workora-api/src/Workora.Api -- --seed twice, workora-api/tests/sql/verify-foundation.sql passed against isolated SQL Server. One membership, cross-tenant FK rejected. | Codex 2026-12-14 | Next verify docker compose up -d and persistence on a larger Docker host. VFS ran out of space. SQL ran directly from the verified Microsoft image layers. Recovery drill pending. |
 | F04–F05 partial | Login, self workspace, logout, membership filters, login history | npm run e2e (4 passed, Chromium desktop and mobile against SQL using restricted runtime grants). xUnit covered header spoofing, no scope, disabled membership and copied-cookie revocation. | Codex 2026-12-14 | Reset, MFA, rotating refresh, replay and expiry tests outstanding. Expand isolation coverage before adding privileged routes. |
 | F08, F10 partial | Login UI, RTK Query, HTTPS hosting, development OpenAPI, setup | Clean npm ci and locked .NET build passed. HTTPS /openapi/v1.json exposed health, login, me and logout. | Codex 2026-12-14 | Full shell, CI, observability and production controls pending. |
 
 ## Decision log
-- D01: React/.NET modular monolith with SQL Server, web-first and multi-tenant ready (proposal).
+- D01: React/.NET modular monolith with PostgreSQL, web-first and multi-tenant ready (proposal).
 - D02: All selected modules in scope, incremental releases (proposal).
 - D03: No statutory rates until qualified review; no live payments/email in development.
 - D04: Exact versions, hosting, biometric vendor, company policies and actual team capacity pending.
-- D05: .NET SDK 10.0.405, ASP.NET Core and EF 10.0.16, SQL Server 2022 Developer, Node 24.22.3, npm 11.19.1, React 19.3.1, TypeScript 7.0.2, Vite 8.4.2. Exact packages in lockfiles.
+- D05: .NET SDK 10.0.405, ASP.NET Core and EF 10.0.16, PostgreSQL 17, Npgsql EF 10.0.4, Node 24.22.3, npm 11.19.1, React 19.3.1, TypeScript 7.0.2, Vite 8.4.2. Exact packages in lockfiles.
 - D06: Separate API, Application, Domain and Infrastructure assemblies with module folders and an application interface for organization lookup. One company per tenant membership initially. Only self workspace access. No privileged permissions until MFA and RBAC are verified.
+- D07: PostgreSQL replaces SQL Server for all environments starting on sit. Prior SQL Server verification is historical. No live database conversion or deployment to uat or prod.

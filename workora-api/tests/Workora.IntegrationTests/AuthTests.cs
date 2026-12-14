@@ -63,8 +63,8 @@ public class AuthTests
     [Fact]
     public void MigrationUsesCompositeCompanyKey()
     {
-        using var db = new PlatformDb(new DbContextOptionsBuilder<PlatformDb>().UseSqlServer().Options);
+        using var db = new PlatformDb(new DbContextOptionsBuilder<PlatformDb>().UseNpgsql().Options);
         var script = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().GenerateScript();
-        Assert.Contains("FOREIGN KEY ([TenantId], [CompanyId]) REFERENCES [Companies] ([TenantId], [Id])", script);
+        Assert.Contains("""FOREIGN KEY ("TenantId", "CompanyId") REFERENCES "Companies" ("TenantId", "Id")""", script);
     }
 }
