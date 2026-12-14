@@ -4,9 +4,11 @@ Follow the [release cycle](RELEASES.md) before starting work or promoting change
 
 ## Work register
 
+Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is December 23, subject to testing and separate approvals.
+
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Awaiting SIT approval | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. | — |
+| WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Owner approved SIT on 2026-12-14. Live verification pending | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. | — |
 
 
 ## Phase 1 — foundation (start here)
