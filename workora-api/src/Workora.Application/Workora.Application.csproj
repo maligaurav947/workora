@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Workora.Domain/Workora.Domain.csproj" />
+    <Compile Include="../Workora.Modules/*/Application/**/*.cs" />
+  </ItemGroup>
+</Project>

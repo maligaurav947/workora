@@ -1,0 +1,9 @@
+services:
+  web-assets:
+    build: ../workora-web
+  api:
+    build:
+      context: ../workora-api
+      additional_contexts:
+        web: service:web-assets
+      target: combined

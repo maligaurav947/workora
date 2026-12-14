@@ -4,19 +4,28 @@ React + TypeScript + Vite; Tailwind CSS and shadcn/ui; Redux Toolkit and RTK Que
 
 Web/mobile/careers → HTTPS reverse proxy → tenant resolution, auth, rate limit, validation → modular monolith → SQL Server + object storage + worker + email adapter. Use a shared database initially; database-per-tenant is an optional future deployment mode. One tenant is a security boundary; company and branch are organizational scopes inside it. Support single-company deployment via one tenant/company.
 
-## Proposed layout
+## Repository layout
 ```text
-workora-api/Workora.Api/{Controllers,Middleware,Filters,Extensions}
-workora-api/Workora.BuildingBlocks/{Authentication,Authorization,MultiTenancy,Persistence,Messaging,Exceptions,Auditing}
-workora-api/Workora.Modules/{Organization,Employees,Attendance,Leave,Payroll,Recruitment,Onboarding,Performance,Timesheets,Expenses,Assets,Helpdesk,Documents,Offboarding,Reports,Workflows}/
-  {Domain,Application,Infrastructure}
-workora-api/Workora.Infrastructure/{Database,Storage,Email,BackgroundJobs,Integrations}
-tests/{Workora.UnitTests,Workora.IntegrationTests,Workora.ArchitectureTests}
-workora-web/src/{app,assets,components,layouts,features,services,hooks,permissions,schemas,types,utils}
-workora-web/tests/
+workora-api/
+  Workora.sln
+  src/{Workora.Api,Workora.Application,Workora.Domain,Workora.Infrastructure}
+  src/Workora.Modules/Organization/{Domain,Application,Infrastructure}
+  tests/{Workora.UnitTests,Workora.IntegrationTests,Workora.ArchitectureTests,sql}
+workora-web/
+  src/{app,assets,components,features,layouts,schemas,services}
+  public/
+  tests/
+docs/
+scripts/
+infrastructure/
+.github/workflows/
 docker-compose.yml
-Workora.sln
 ```
+
+The API composes the application and infrastructure projects. Infrastructure owns Identity, EF and migrations. Application can reference Domain. Domain has no project dependencies. Each layer compiles the matching subfolder under Workora.Modules, keeping organization code together without linking persistence code into the domain. Add other modules and frontend folders such as hooks, permissions, types and utils when they contain real functionality.
+
+Use kebab-case for product directories, features and new route segments. Preserve existing API contracts. Use PascalCase for .NET projects, C# types, database tables and React components. Use camelCase for React hooks and utilities. Keep environment variables uppercase where the framework permits. Keep Markdown under docs.
+
 Frontend feature folders mirror modules; shared components in ui/common/forms/tables/charts/feedback. `app/store.ts`, `app/router.tsx`, `services/baseApi.ts`; inject feature endpoints into shared RTK Query API. Avoid storing secrets or unnecessary PII in Redux/persisted cache. Invalidate tags after mutations and clear cache on tenant switch/logout. Route guards are UX only.
 
 ## Boundaries and transactions

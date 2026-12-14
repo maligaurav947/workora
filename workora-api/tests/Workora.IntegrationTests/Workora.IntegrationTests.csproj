@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 <ItemGroup>
 <PackageReference Include="Microsoft.OpenApi" Version="2.13.0"/>
-<ProjectReference Include="../../workora-api/Workora.Api/Workora.Api.csproj"/>
+<ProjectReference Include="../../src/Workora.Api/Workora.Api.csproj"/>
 <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16"/>
 <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16"/>
 <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1"/>

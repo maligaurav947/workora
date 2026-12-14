@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { loginSchema } from "../../schemas/login";
 import {
 	ArrowRight,
 	Building2,
@@ -11,11 +11,6 @@ import {
 	EyeOff,
 } from "lucide-react";
 
-const schema = z.object({
-	workspace: z.string().trim().min(1, "Enter your workspace ID").max(100),
-	email: z.email("Enter a valid work email").max(254),
-	password: z.string().min(1, "Enter your password").max(256),
-});
 const fields = [
 	["workspace", "Workspace ID", "your-company", Building2, "organization"],
 	["email", "Work email", "you@company.com", Mail, "username"],
@@ -35,7 +30,7 @@ export function Login({ done }: { done: () => void }) {
 		handleSubmit,
 		setError,
 		formState: { errors, isSubmitting },
-	} = useForm({ resolver: zodResolver(schema) });
+	} = useForm({ resolver: zodResolver(loginSchema) });
 	return (
 		<form
 			noValidate

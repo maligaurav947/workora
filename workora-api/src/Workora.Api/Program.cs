@@ -83,8 +83,7 @@ var auth = app.MapGroup("/api/v1/auth");
 auth.MapPost("/login", async (Login input, SignInManager<Account> sign, IWorkspaceDirectory directory, PlatformDb db) =>
 {
     if (sign.Context.User.Identity?.IsAuthenticated == true) return Results.Conflict();
-    if (input.Email is not { Length: > 0 and <= 254 } || input.Password is not { Length: > 0 and <= 256 }
-        || input.Workspace is not { Length: > 0 and <= 100 }) return Results.BadRequest();
+    if (!input.IsValid()) return Results.BadRequest();
     var account = await sign.UserManager.FindByNameAsync(input.Email);
     Workspace? scope = null;
     if (account is { Active: true, TwoFactorEnabled: false } &&
@@ -111,5 +110,5 @@ app.MapFallbackToFile("/auth/login", "index.html");
 app.MapFallbackToFile("/app/profile", "index.html");
 app.Run();
 
-public record Login(string Workspace, string Email, string Password);
+
 public partial class Program;
