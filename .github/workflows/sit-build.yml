@@ -41,3 +41,35 @@ jobs:
           path: workora-web/dist/
           if-no-files-found: error
           retention-days: 14
+      - name: Build isolated public preview
+        if: github.event_name == 'push'
+        working-directory: workora-web
+        run: |
+          npm run build:pages
+          grep -q "connect-src 'none'" dist-pages/index.html
+          if grep -rqF '/api/' dist-pages/assets; then
+            echo "Refusing to publish a preview with API routes"
+            exit 1
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push'
+        with:
+          path: workora-web/dist-pages
+
+  pages:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/sit'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: sit-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy public UI preview
+        id: deploy
+        uses: actions/deploy-pages@v4

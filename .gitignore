@@ -11,3 +11,4 @@ obj/
 workora-api/src/Workora.Api/wwwroot/
 test-results/
 playwright-report/
+dist-pages/

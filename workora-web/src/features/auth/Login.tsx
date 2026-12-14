@@ -2,27 +2,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema } from "../../schemas/login";
-import {
-	ArrowRight,
-	Building2,
-	Mail,
-	LockKeyhole,
-	Eye,
-	EyeOff,
-} from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 
-const fields = [
-	["workspace", "Workspace ID", "your-company", Building2, "organization"],
-	["email", "Work email", "you@company.com", Mail, "username"],
-	[
-		"password",
-		"Password",
-		"Enter your password",
-		LockKeyhole,
-		"current-password",
-	],
-] as const;
-
+import { fields } from "./fields";
 export function Login({ done }: { done: () => void }) {
 	const [visible, show] = useState(false);
 	const {
