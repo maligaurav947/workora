@@ -1,0 +1,13 @@
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-CU22-ubuntu-22.04
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set a local SQL password}
+    ports:
+      - "127.0.0.1:14331:1433"
+    volumes:
+      - data:/var/opt/mssql
+volumes:
+  data:

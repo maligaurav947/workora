@@ -1,0 +1,162 @@
+@import "tailwindcss";
+:root {
+	font-family: Inter, system-ui, sans-serif;
+	color: #101936;
+	--muted: #56637b;
+	--brand: #4f46e5;
+	--border: #cbd3e1;
+}
+main {
+	display: grid;
+	grid-template-columns: 46% 1fr;
+	min-height: 100svh;
+}
+aside {
+	background:
+		url(/horizon.svg) bottom center / 100% auto no-repeat,
+		linear-gradient(160deg, #242076, #5447dc 47%, #ae88fd);
+	color: white;
+	padding: 6vh 6vw;
+	display: flex;
+	flex-direction: column;
+	gap: clamp(50px, 12vh, 145px);
+	min-height: calc(330px + 32vw);
+}
+strong,
+.primary,
+.control {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+strong {
+	font-size: 29px;
+	letter-spacing: -1px;
+}
+h2 {
+	font-size: clamp(34px, 4.3vw, 86px);
+	letter-spacing: -0.055em;
+	font-weight: 650;
+	line-height: 1.09;
+	margin-bottom: 22px;
+}
+span {
+	color: #ebeaff;
+	font-size: 17px;
+}
+article {
+	display: grid;
+	place-items: center;
+	padding: 48px 7%;
+}
+section,
+form {
+	width: min(100%, 412px);
+	min-width: 0;
+}
+h1 {
+	font-size: 36px;
+	letter-spacing: -1.4px;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+p {
+	color: var(--muted);
+	margin: 4px 0 34px;
+}
+.field {
+	margin-top: 21px;
+}
+label {
+	font-size: 14px;
+	font-weight: 600;
+}
+.control {
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	padding: 0 14px;
+	margin-top: 7px;
+	color: var(--muted);
+}
+input {
+	width: 0;
+	flex: 1;
+	height: 50px;
+	outline: none;
+	color: inherit;
+}
+input::placeholder {
+	color: #717c90;
+}
+button {
+	cursor: pointer;
+	padding: 6px;
+}
+.control:focus-within,
+button:focus-visible {
+	outline: 3px solid #918bfa;
+	outline-offset: 2px;
+}
+
+.primary {
+	justify-content: center;
+	width: 100%;
+	background: var(--brand);
+	color: white;
+	border-radius: 10px;
+	margin-top: 30px;
+	height: 52px;
+	font-weight: 600;
+	box-shadow: 0 5px 13px #4338ca24;
+}
+.primary:hover {
+	background: #4338ca;
+}
+button:disabled {
+	opacity: 0.7;
+	cursor: wait;
+}
+small {
+	display: block;
+	color: #b91c1c;
+	margin-top: 6px;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+		color: white;
+		background: #0f172a;
+		--border: #53617a;
+		--muted: #d1d8ed;
+	}
+	small {
+		color: #fca5a5;
+	}
+	input::placeholder {
+		color: #a2afc7;
+	}
+}
+@media (max-width: 760px) {
+	main {
+		display: block;
+	}
+	aside {
+		min-height: 0;
+		padding: 28px 7%;
+		background-size:
+			220px auto,
+			cover;
+		background-position:
+			right 55%,
+			center;
+	}
+	aside div {
+		display: none;
+	}
+	article {
+		padding: 44px 7%;
+	}
+	h1 {
+		font-size: 31px;
+	}
+}

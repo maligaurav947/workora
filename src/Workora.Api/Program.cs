@@ -1,0 +1,115 @@
+using System.Security.Claims;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Workora.Organization.Application;
+using Workora.Organization.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+var services = builder.Services;
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole().AddFilter("Microsoft", LogLevel.None);
+services.AddProblemDetails(o => o.CustomizeProblemDetails = p =>
+{
+    p.ProblemDetails.Extensions["traceId"] = p.HttpContext.TraceIdentifier;
+    p.ProblemDetails.Extensions["code"] = $"HTTP_{p.ProblemDetails.Status}";
+});
+services.AddOpenApi();
+services.AddDbContext<PlatformDb>(o => o.UseSqlServer(builder.Configuration.GetConnectionString("Workora")));
+services.AddScoped<IWorkspaceDirectory, WorkspaceDirectory>();
+services.AddIdentityCore<Account>(o => o.Password.RequiredLength = 12)
+    .AddEntityFrameworkStores<PlatformDb>().AddSignInManager();
+services.AddAuthentication(IdentityConstants.ApplicationScheme).AddCookie(IdentityConstants.ApplicationScheme, o =>
+{
+    o.Cookie.Name = "__Host-Workora";
+    o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SameSite = SameSiteMode.Strict;
+    o.ExpireTimeSpan = TimeSpan.FromMinutes(10);
+    o.SlidingExpiration = false;
+    o.Events.OnValidatePrincipal = async ctx =>
+    {
+        var sp = ctx.HttpContext.RequestServices;
+        var user = await sp.GetRequiredService<SignInManager<Account>>().ValidateSecurityStampAsync(ctx.Principal);
+        if (user is { Active: true, TwoFactorEnabled: false } && !(user.LockoutEnd > DateTimeOffset.UtcNow)
+            && ctx.Principal?.FindFirstValue("workspace") is string slug
+            && await sp.GetRequiredService<IWorkspaceDirectory>().FindAsync(user.Id, slug) is Workspace current
+            && current.TenantId.ToString() == ctx.Principal.FindFirstValue("tenant")
+            && current.CompanyId.ToString() == ctx.Principal.FindFirstValue("company"))
+            ctx.HttpContext.Items["current"] = current;
+        else ctx.RejectPrincipal();
+    };
+});
+services.AddAuthorizationBuilder().AddPolicy("member", p => p.RequireAuthenticatedUser().RequireClaim("tenant"));
+services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = 429;
+    o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
+
+var app = builder.Build();
+if (app.Environment.IsDevelopment() && args.Contains("--seed"))
+{
+    await Fixture.CreateAsync(app.Services);
+    return;
+}
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.Use(async (ctx, next) =>
+{
+    var headers = ctx.Response.Headers;
+    headers.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'";
+    headers.XContentTypeOptions = "nosniff";
+    headers.CacheControl = "no-store";
+    if (!ctx.Request.IsHttps || (HttpMethods.IsPost(ctx.Request.Method) &&
+        ctx.Request.Headers["X-Workora"].ToString() != "web"))
+    {
+        ctx.Response.StatusCode = 403;
+        return;
+    }
+    await next();
+});
+app.UseStaticFiles();
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+app.MapGet("/health", () => Results.Ok());
+var auth = app.MapGroup("/api/v1/auth");
+auth.MapPost("/login", async (Login input, SignInManager<Account> sign, IWorkspaceDirectory directory, PlatformDb db) =>
+{
+    if (sign.Context.User.Identity?.IsAuthenticated == true) return Results.Conflict();
+    if (input.Email is not { Length: > 0 and <= 254 } || input.Password is not { Length: > 0 and <= 256 }
+        || input.Workspace is not { Length: > 0 and <= 100 }) return Results.BadRequest();
+    var account = await sign.UserManager.FindByNameAsync(input.Email);
+    Workspace? scope = null;
+    if (account is { Active: true, TwoFactorEnabled: false } &&
+        (await sign.CheckPasswordSignInAsync(account, input.Password, true)).Succeeded)
+        scope = await directory.FindAsync(account.Id, input.Workspace);
+    db.Add(new LoginEvent(Guid.NewGuid(), account?.Id, DateTime.UtcNow, scope != null));
+    await db.SaveChangesAsync();
+    if (scope is null || account is null) return Results.Unauthorized();
+    await sign.SignInWithClaimsAsync(account, false, [
+        new Claim("workspace", input.Workspace), new Claim("tenant", scope.TenantId.ToString()),
+        new Claim("company", scope.CompanyId.ToString())]);
+    return Results.NoContent();
+}).RequireRateLimiting("login");
+auth.MapGet("/me", (HttpContext ctx) => (Workspace)ctx.Items["current"]!).RequireAuthorization("member");
+auth.MapPost("/logout", async (HttpContext ctx, UserManager<Account> users) =>
+{
+    var user = await users.GetUserAsync(ctx.User);
+    if (user == null || !(await users.UpdateSecurityStampAsync(user)).Succeeded) return Results.Conflict();
+    await ctx.SignOutAsync(IdentityConstants.ApplicationScheme);
+    return Results.NoContent();
+}).RequireAuthorization("member");
+app.MapFallbackToFile("/", "index.html");
+app.MapFallbackToFile("/auth/login", "index.html");
+app.MapFallbackToFile("/app/profile", "index.html");
+app.Run();
+
+public record Login(string Workspace, string Email, string Password);
+public partial class Program;

@@ -1,0 +1,13 @@
+.codex*
+.agents/
+.aws/
+node_modules/
+dist/
+bin/
+obj/
+.env*
+*.pfx
+*.user
+src/Workora.Api/wwwroot/
+test-results/
+playwright-report/

@@ -1,0 +1,277 @@
+# API specification (planning contract)
+Base `/api/v1`; HTTPS JSON; ISO 8601 UTC timestamps/local dates explicit; authenticated tenant membership; no client-trusted tenant headers. Short-lived access token and rotating refresh token; browser secure HttpOnly cookie strategy with CSRF as applicable. OpenAPI generated from actual endpoints. Pagination `page=1&pageSize=20` bounded or cursor; filter/sort allowlists; consistent Problem Details errors with code and traceId. ETag/If-Match or rowversion on mutable updates. Idempotency-Key for punches, workflow commands, conversions, payroll and payments. All routes enforce object/field permissions. GET reads; POST creates/commands; PATCH edits permitted fields; DELETE only safe deletions. Listed resources are not blanket CRUD grants.
+
+## Endpoint catalog
+
+### Authentication
+| Method | Relative route |
+|---|---|
+| POST | `/auth/login` |
+| POST | `/auth/refresh` |
+| POST | `/auth/logout` |
+| POST | `/auth/forgot-password` |
+| POST | `/auth/reset-password` |
+| POST | `/auth/mfa/setup` |
+| POST | `/auth/mfa/verify` |
+| POST | `/auth/switch-tenant` |
+| POST | `/auth/change-password` |
+| GET | `/auth/me` |
+| GET | `/auth/tenants` |
+
+### Dashboard
+| Method | Relative route |
+|---|---|
+| GET | `/dashboard/summary` |
+| GET | `/dashboard/attendance` |
+| GET | `/dashboard/department-analytics` |
+| GET | `/dashboard/upcoming-events` |
+| GET | `/dashboard/pending-approvals` |
+
+### Employees
+| Method | Relative route |
+|---|---|
+| GET/POST | `/employees` |
+| GET/PATCH | `/employees/{id}` |
+| POST | `/employees/{id}/status-changes` |
+| POST | `/employees/import` |
+| GET/POST | `/employees/{id}/employment-history` |
+| GET/POST | `/employees/{id}/documents` |
+| GET/POST | `/departments` |
+| GET/POST | `/designations` |
+| GET/PATCH | `/departments/{id}` |
+| GET/PATCH | `/designations/{id}` |
+| GET | `/organization/chart` |
+
+### Attendance
+| Method | Relative route |
+|---|---|
+| POST | `/attendance/clock-in` |
+| POST | `/attendance/clock-out` |
+| POST | `/attendance/break-start` |
+| POST | `/attendance/break-end` |
+| POST | `/integrations/biometric/events` |
+| GET | `/attendance/me/today` |
+| GET | `/attendance/me/history` |
+| GET | `/attendance/daily` |
+| GET | `/attendance/monthly` |
+| GET/POST | `/attendance/regularizations` |
+| GET/POST | `/attendance/overtime-requests` |
+| GET/POST | `/attendance/wfh-requests` |
+| GET/POST | `/attendance/shifts` |
+| GET/POST | `/attendance/shift-assignments` |
+| GET/POST | `/attendance/locations` |
+| GET/POST | `/attendance/biometric-devices` |
+| GET/PATCH | `/attendance/shifts/{id}` |
+
+### Leave
+| Method | Relative route |
+|---|---|
+| GET/POST | `/leave/requests` |
+| GET/POST | `/leave/types` |
+| GET/POST | `/leave/policies` |
+| GET/POST | `/leave/comp-off` |
+| GET/POST | `/holidays` |
+| GET/PATCH | `/leave/requests/{id}` |
+| GET/PATCH | `/leave/types/{id}` |
+| POST | `/leave/requests/{id}/submit` |
+| POST | `/leave/requests/{id}/cancel` |
+| POST | `/leave/carry-forward-runs` |
+| GET | `/leave/balances/me` |
+| GET | `/leave/balances/{employeeId}` |
+| GET | `/leave/team-calendar` |
+
+### Payroll
+| Method | Relative route |
+|---|---|
+| GET/POST | `/payroll/components` |
+| GET/POST | `/payroll/structures` |
+| GET/POST | `/payroll/employee-salaries` |
+| GET/POST | `/payroll/periods` |
+| GET/POST | `/payroll/runs` |
+| GET/POST | `/payroll/revisions` |
+| GET/POST | `/payroll/adjustments` |
+| GET/POST | `/payroll/bonuses` |
+| GET/POST | `/payroll/statutory-rules` |
+| GET/POST | `/payroll/settlements` |
+| GET/POST | `/payroll/payments` |
+| GET/PATCH | `/payroll/structures/{id}` |
+| GET | `/payroll/runs/{id}` |
+| GET | `/payroll/payslips/me` |
+| GET | `/payroll/payslips/{id}/download` |
+| POST | `/payroll/runs/{id}/calculate` |
+| POST | `/payroll/runs/{id}/validate` |
+| POST | `/payroll/runs/{id}/submit` |
+| POST | `/payroll/runs/{id}/finalize` |
+| POST | `/payroll/runs/{id}/publish-payslips` |
+
+### Recruitment
+| Method | Relative route |
+|---|---|
+| GET/POST | `/recruitment/jobs` |
+| GET/POST | `/recruitment/candidates` |
+| GET/POST | `/recruitment/applications` |
+| GET/POST | `/recruitment/interviews` |
+| GET/POST | `/recruitment/feedback` |
+| GET/POST | `/recruitment/offers` |
+| POST | `/recruitment/applications/{id}/transition` |
+| POST | `/recruitment/applications/{id}/hire` |
+| GET | `/public/companies/{slug}/jobs` |
+| GET | `/public/jobs/{id}` |
+| POST | `/public/jobs/{id}/apply` |
+
+### Onboarding
+| Method | Relative route |
+|---|---|
+| GET/POST | `/onboarding/templates` |
+| GET/POST | `/onboarding/cases` |
+| GET/POST | `/onboarding/tasks` |
+| GET/POST | `/onboarding/verifications` |
+| GET/POST | `/onboarding/induction` |
+| GET/POST | `/onboarding/probation` |
+| POST | `/onboarding/tasks/{id}/complete` |
+
+### Performance
+| Method | Relative route |
+|---|---|
+| GET/POST | `/performance/cycles` |
+| GET/POST | `/performance/kpis` |
+| GET/POST | `/performance/kras` |
+| GET/POST | `/performance/goals` |
+| GET/POST | `/performance/reviews` |
+| GET/POST | `/performance/feedback` |
+| GET/POST | `/performance/promotions` |
+| POST | `/performance/reviews/{id}/submit` |
+| POST | `/performance/cycles/{id}/close` |
+
+### Timesheets
+| Method | Relative route |
+|---|---|
+| GET/POST | `/timesheets` |
+| GET/POST | `/timesheets/{id}/entries` |
+| GET/POST | `/projects` |
+| GET/POST | `/projects/{id}/tasks` |
+| POST | `/timesheets/{id}/submit` |
+
+### Expenses
+| Method | Relative route |
+|---|---|
+| GET/POST | `/expenses/claims` |
+| GET/POST | `/expenses/claims/{id}/items` |
+| GET/POST | `/expenses/categories` |
+| GET/POST | `/expenses/payments` |
+| POST | `/expenses/claims/{id}/submit` |
+
+### Assets
+| Method | Relative route |
+|---|---|
+| GET/POST | `/assets` |
+| GET/POST | `/assets/categories` |
+| GET/POST | `/assets/{id}/allocations` |
+| GET/POST | `/assets/{id}/maintenance` |
+| POST | `/assets/{id}/return` |
+
+### Helpdesk
+| Method | Relative route |
+|---|---|
+| GET/POST | `/tickets` |
+| GET/POST | `/tickets/{id}/comments` |
+| GET/POST | `/tickets/categories` |
+| GET/POST | `/grievances` |
+| POST | `/tickets/{id}/assign` |
+| POST | `/tickets/{id}/status` |
+
+### Documents
+| Method | Relative route |
+|---|---|
+| GET/POST | `/documents` |
+| GET/POST | `/documents/{id}/versions` |
+| GET/POST | `/documents/templates` |
+| GET/POST | `/documents/letters` |
+| GET/POST | `/policies` |
+| GET | `/documents/{id}/download` |
+| POST | `/policies/{id}/acknowledge` |
+
+### Offboarding
+| Method | Relative route |
+|---|---|
+| GET/POST | `/offboarding/resignations` |
+| GET/POST | `/offboarding/cases` |
+| GET/POST | `/offboarding/clearance` |
+| GET/POST | `/offboarding/interviews` |
+| GET/POST | `/offboarding/settlements` |
+| POST | `/offboarding/cases/{id}/complete` |
+
+### Reports
+| Method | Relative route |
+|---|---|
+| GET | `/reports/attendance` |
+| GET | `/reports/payroll` |
+| GET | `/reports/headcount` |
+| GET | `/reports/attrition` |
+| GET | `/reports/leave` |
+| GET | `/reports/departments` |
+| GET | `/reports/exports/{id}` |
+| POST | `/reports/exports` |
+
+### Settings and shared
+| Method | Relative route |
+|---|---|
+| GET/PATCH | `/settings/company` |
+| GET/PATCH | `/settings/branches/{id}` |
+| GET/POST | `/settings/branches` |
+| GET/POST | `/settings/roles` |
+| GET/POST | `/settings/policies` |
+| GET/POST | `/settings/integrations` |
+| GET/POST | `/platform/tenants` |
+| GET/POST | `/platform/features` |
+| GET/POST | `/announcements` |
+| GET/POST | `/backups` |
+| GET | `/settings/permissions` |
+| GET | `/platform/health` |
+| GET | `/audit-logs` |
+| GET | `/backups/{id}` |
+| GET | `/notifications` |
+| PATCH | `/announcements/{id}` |
+| PATCH | `/notifications/preferences` |
+| POST | `/notifications/{id}/read` |
+
+### Approval engine
+| Method | Relative route |
+|---|---|
+| GET/POST | `/workflows` |
+| GET/PATCH | `/workflows/{id}` |
+| POST | `/workflows/{id}/publish` |
+| POST | `/approvals/{id}/approve` |
+| POST | `/approvals/{id}/reject` |
+| POST | `/approvals/{id}/return` |
+| POST | `/approvals/{id}/delegate` |
+| GET | `/approvals/inbox` |
+| GET | `/approvals/{id}` |
+| GET | `/approvals/{id}/history` |
+
+## Example contracts (synthetic)
+POST `/employees`:
+```json
+{"firstName":"Aarav","lastName":"Sharma","workEmail":"aarav@example.com","joiningDate":"2027-01-04","branchId":"f1c8f08e-7aa0-4a24-a63c-1da2fb6c1f11","departmentId":"e3e535a6-120f-4fd2-a9a3-6c495ca7fa19","designationId":"5d559d98-345e-4968-b5a2-593c748b1d7f","employmentType":"FullTime"}
+```
+201 with Location header and `{ "data": {"id":"a8383c36-810c-4fdb-8f3b-c233744bc258","employeeCode":"EMP-000124","status":"Active"} }`. Validate all referenced records belong to tenant/company; status follows onboarding policy.
+
+POST `/attendance/clock-in`: body `{ "source":"Web", "location":{"latitude":0,"longitude":0,"accuracyMeters":25} }` (synthetic coordinates; optional if policy permits). Actor derived from authentication; server time authoritative unless authorized offline/vendor flow. Idempotency-Key required; 201 with event ID, work date and current attendance state; replay same response, conflicting payload 409. No raw location in ordinary read responses.
+
+POST `/leave/requests`: `{ "leaveTypeId":"<uuid>","fromDate":"2027-01-04","toDate":"2027-01-05","reason":"Personal","days":[{"date":"2027-01-04","units":1},{"date":"2027-01-05","units":1}] }`. Server derives/validates units; submit reserves balance atomically; 422 for policy failures; approve validates assigned current step.
+
+POST `/payroll/runs/{id}/calculate`: Idempotency-Key and If-Match; 202 with jobId and status URL; calculation stores versioned inputs and per-component results. Finalize requires approved status and separate authorized actor; publish only finalized payslips. No live payment action implied.
+
+POST `/approvals/{id}/approve`: `{ "comments":"Reviewed" }`, If-Match and Idempotency-Key; actor and step resolved server-side; 409 stale state, 403 unauthorized, 200 updated status. Never accept approver identity from body.
+
+GET list: `{ "data": [], "pagination": {"page":1,"pageSize":20,"totalRecords":0,"totalPages":0,"hasNextPage":false} }`.
+
+Error example:
+```json
+{"type":"https://example.com/problems/insufficient-leave","title":"Leave request validation failed","status":422,"detail":"Requested leave exceeds available balance.","code":"LEAVE_BALANCE_INSUFFICIENT","traceId":"00-a82bfa"}
+```
+Codes: 200 success; 201 created; 202 queued; 204 no content; 400 malformed; 401 unauthenticated; 403 forbidden; 404 absent/not visible; 409 conflict; 412 stale precondition; 422 domain validation; 429 rate limited; 500 unexpected redacted error. Background jobs expose authorized status endpoints; uploads use multipart or authorized upload sessions with scan state. Implement detailed DTOs, error catalog, state machines, OpenAPI schemas and contract tests per slice; not a complete machine-readable OpenAPI file.
+
+## Implemented foundation subset
+
+The browser posts JSON with X-Workora set to web. No CORS grants. POST /api/v1/auth/login takes workspace (tenant slug), email and password. A valid password and active membership yield 204 and a ten-minute session cookie. Invalid sign-in returns 401, signed-in retry 409, throttling 429 and missing custom header 403. GET /api/v1/auth/me returns tenantId, companyId and company after revalidating membership and security stamp. POST /api/v1/auth/logout rotates the stamp for all sessions and returns 204. There is no refresh, MFA or password recovery yet. Development schema available at /openapi/v1.json.

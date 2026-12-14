@@ -1,0 +1,196 @@
+# Development tasks — living backlog
+Status: Phase 1 in progress. Check an item only after acceptance evidence and test results are recorded. Update IDs and blockers as implementation progresses.
+
+## Phase 1 — foundation (start here)
+- [x] F01 Inspect repo; confirm stack versions and architecture decisions; record assumptions.
+- [x] F02 Scaffold solution, module boundaries, frontend, lint/typecheck/test/build scripts.
+- [ ] F03 Local SQL Server and Docker, environment config and secret handling; synthetic seed fixtures.
+- [ ] F04 Identity, login/logout/reset, MFA, refresh rotation and session revocation.
+- [ ] F05 Tenant membership, tenant context and composite FK pattern; isolation integration tests.
+- [ ] F06 Roles, permissions, scopes, policies and backend field authorization.
+- [ ] F07 Company, branch, department, designation and employment type setup.
+- [ ] F08 Design tokens, layouts, router, RTK Query, shared forms/tables/error states.
+- [ ] F09 Audit logs, outbox, background jobs, notification/email adapter, private document storage and scan flow.
+- [ ] F10 CI/CD, OpenAPI, integration test DB, health checks, redacted logging and local setup guide.
+- [ ] F11 Shared versioned approval engine: conditional steps, assignment, delegation, escalation, actions, inbox.
+
+## Module backlog
+
+### M01 — Dashboard (P0)
+- [ ] M01.01 Total employee count — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M01.02 Present, absent and late employees — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M01.03 Upcoming holidays — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M01.04 Birthdays and work anniversaries — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M01.05 Pending approvals — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M01.06 Department-wise analytics — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M01.07 Company announcements — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M01.QA Verify: Dashboard totals reconcile with source records; unauthorized teams cannot be queried.
+
+### M02 — Employee management (P0)
+- [ ] M02.01 Employee directory — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M02.02 Employee profiles — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M02.03 Employee ID generation — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M02.04 Departments and designations — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M02.05 Reporting hierarchy — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M02.06 Employment history — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M02.07 Document management — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M02.08 Employee status management — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M02.QA Verify: Concurrent creation cannot duplicate codes; transfer preserves prior department; manager cannot see bank data without permission.
+
+### M03 — Attendance management (P0–P2)
+- [ ] M03.01 Clock in and clock out — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M03.02 Working hours calculation — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M03.03 Attendance history — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M03.04 Late arrival and early departure — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M03.05 Attendance regularization — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M03.06 Overtime management — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M03.07 Shift management — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M03.08 GPS-based attendance — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M03.09 Work from home tracking — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M03.10 Biometric integration — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M03.QA Verify: Retry creates one event; overnight shift and missing punches handled; approved correction recalculates without deleting raw events; device replay is safe.
+
+### M04 — Leave management (P0–P1)
+- [ ] M04.01 Apply for leave — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M04.02 Leave balance — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M04.03 Leave approval workflow — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M04.04 Custom leave types — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M04.05 Holiday calendar — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M04.06 Compensatory leave — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M04.07 Leave carry forward — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M04.08 Team leave calendar — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M04.QA Verify: Concurrent requests cannot overspend balance; cancellation reverses once; carry-forward rerun is idempotent.
+
+### M05 — Payroll management (P1)
+- [ ] M05.01 Salary structure — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M05.02 Monthly payroll processing — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M05.03 Allowances and deductions — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M05.04 PF, ESIC, PT and TDS configuration — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M05.05 Payslip generation — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M05.06 Salary revisions — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M05.07 Bonus and incentives — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M05.08 Full and final settlement — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M05.09 Salary reports — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M05.QA Verify: Independent sample reconciliation, rounding and proration checks; no duplicate employee in run; employee sees only own published payslip; finalized run cannot be edited.
+
+### M06 — Recruitment (P1)
+- [ ] M06.01 Job openings — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M06.02 Career portal — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M06.03 Candidate management — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M06.04 Resume uploads — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M06.05 Interview scheduling — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M06.06 Interview feedback — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M06.07 Offer letter generation — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M06.08 Applicant tracking system — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M06.QA Verify: One employee conversion per accepted application; unpublished jobs hidden; only assigned interviewers access feedback.
+
+### M07 — Employee onboarding (P1)
+- [ ] M07.01 Joining checklist — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M07.02 Document verification — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M07.03 Offer and appointment letters — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M07.04 Asset allocation — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M07.05 Induction tasks — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M07.06 Probation tracking — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M07.QA Verify: Checklist does not change retroactively; completion requires mandatory tasks; probation review updates history.
+
+### M08 — Performance management (P1)
+- [ ] M08.01 KPI and KRA management — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M08.02 Employee goal setting — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M08.03 Self-assessment — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M08.04 Manager reviews — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M08.05 360-degree feedback — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M08.06 Appraisal cycles — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M08.07 Promotion management — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M08.QA Verify: Weighted rating calculation correct; unrelated employees cannot read reviews; closed cycle immutable except authorized correction.
+
+### M09 — Timesheet management (P1)
+- [ ] M09.01 Daily timesheets — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M09.02 Project-wise working hours — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M09.03 Task tracking — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M09.04 Billable and non-billable hours — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M09.05 Manager approvals — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M09.QA Verify: Overlapping intervals rejected; project totals reconcile; only authorized manager approves.
+
+### M10 — Expense and reimbursement (P1)
+- [ ] M10.01 Expense claims — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M10.02 Receipt attachments — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M10.03 Travel reimbursement — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M10.04 Approval workflow — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M10.05 Payment status — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M10.QA Verify: Partial approval and partial payment reconcile; payment retries do not double pay; restricted receipts.
+
+### M11 — Asset management (P1)
+- [ ] M11.01 Company asset inventory — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M11.02 Laptop and device allocation — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M11.03 Asset return — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M11.04 Maintenance history — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M11.QA Verify: Concurrent allocations yield one active assignment; return updates availability and clearance.
+
+### M12 — Helpdesk (P1)
+- [ ] M12.01 Raise HR tickets — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M12.02 IT support requests — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M12.03 Ticket assignment — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M12.04 Ticket status — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M12.05 Employee grievances — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M12.QA Verify: Unauthorized manager cannot retrieve grievance via direct ID, search, export or notification.
+
+### M13 — Document management (P0–P1)
+- [ ] M13.01 Company policies — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M13.02 Employee documents — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M13.03 Experience letters — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M13.04 Relieving letters — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M13.05 Salary certificates — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M13.06 Document access permissions — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M13.QA Verify: Denied access cannot obtain signed URL; policy acknowledgment tied to exact version.
+
+### M14 — Offboarding (P1)
+- [ ] M14.01 Resignation requests — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M14.02 Notice period tracking — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M14.03 Exit interviews — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M14.04 Clearance checklist — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M14.05 Asset return — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M14.06 Final settlement — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M14.QA Verify: Access revoked on effective exit; mandatory clearance exceptions audited; settlement reconciles once.
+
+### M15 — Reports and analytics (P0–P1)
+- [ ] M15.01 Attendance reports — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M15.02 Payroll reports — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M15.03 Employee attrition — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M15.04 Headcount reports — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M15.05 Leave reports — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M15.06 Department analytics — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M15.07 Excel and PDF export — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M15.QA Verify: Reports reconcile with transactional data; unauthorized rows absent; large exports complete asynchronously.
+
+### M16 — System settings (P0)
+- [ ] M16.01 Role-based access control — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M16.02 Company and branch management — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M16.03 Approval configuration — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M16.04 Email notifications — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M16.05 Audit logs — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M16.06 Data backup — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M16.07 Custom company policies — schema/domain/API/UI/authorization/audit/tests.
+- [ ] M16.QA Verify: Role changes take effect safely; in-flight workflow retains version; restore tested in isolated environment.
+
+## Release tasks
+- [ ] R01 MVP UAT and core cross-tenant regression.
+- [ ] R02 Payroll specialist sign-off and parallel reconciliation.
+- [ ] R03 Vendor biometric contract and privacy assessment.
+- [ ] R04 All module acceptance, integrated workflows, export and notification checks.
+- [ ] R05 Performance, accessibility, security review and penetration testing.
+- [ ] R06 Trial data migration, restore drill, rollback and production readiness checklist.
+- [ ] R07 Authorized deployment, training, monitoring, support handoff.
+
+## Evidence log
+| Task ID | Change / files | Tests and result | Reviewer / date | Blocker or follow-up |
+|---|---|---|---|---|
+| F01 | Read all 11 files. GitHub prod contained LICENSE only. | SDK and dependency versions confirmed, locked restore succeeded | Codex 2026-12-14 | F02 |
+| F02 | Workora.sln, Organization layers, workora-web and lockfiles | dotnet build --no-restore -m:1 -p:UseSharedCompilation=false (zero warnings), dotnet test --no-build (2 passed), npm run lint, npm run typecheck, npm run build, npm test (1 passed), npm run e2e -- -g keyboard (2 passed) | Codex 2026-12-14 | F03 |
+
+## Decision log
+- D01: React/.NET modular monolith with SQL Server, web-first and multi-tenant ready (proposal).
+- D02: All selected modules in scope, incremental releases (proposal).
+- D03: No statutory rates until qualified review; no live payments/email in development.
+- D04: Exact versions, hosting, biometric vendor, company policies and actual team capacity pending.
+- D05: .NET SDK 10.0.405, ASP.NET Core and EF 10.0.16, SQL Server 2022 Developer, Node 24.22.3, npm 11.19.1, React 19.3.1, TypeScript 7.0.2, Vite 8.4.2. Exact packages in lockfiles.
+- D06: One assembly with module folders and an application interface for organization lookup. One company per tenant membership initially. Only self workspace access. No privileged permissions until MFA and RBAC are verified.
