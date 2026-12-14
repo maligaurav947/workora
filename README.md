@@ -31,8 +31,8 @@ Use .NET SDK 10.0.405, Node 24.22.3, npm 11.19.1 and Docker Compose v2 on x86-64
 dotnet tool restore
 dotnet restore --locked-mode
 (cd workora-web && npm ci && npm run lint && npm run typecheck && npm test && npm run build)
-mkdir -p src/Workora.Api/wwwroot
-cp -R workora-web/dist/. src/Workora.Api/wwwroot/
+mkdir -p workora-api/Workora.Api/wwwroot
+cp -R workora-web/dist/. workora-api/Workora.Api/wwwroot/
 dotnet build --no-restore
 dotnet test --no-build
 dotnet dev-certs https --trust
@@ -43,20 +43,20 @@ Use a disposable development SQL Server with synthetic data only. Compose runs D
 ```bash
 docker compose up -d
 # Wait for SQL Server readiness before running EF.
-dotnet ef migrations script --idempotent --project src/Workora.Api -o /tmp/workora.sql
+dotnet ef migrations script --idempotent --project workora-api/Workora.Api -o /tmp/workora.sql
 # Inspect the generated script against the empty development database.
-dotnet ef database update --project src/Workora.Api
+dotnet ef database update --project workora-api/Workora.Api
 export ASPNETCORE_ENVIRONMENT=Development
 # Set WORKORA_FIXTURE_PASSWORD to a random development password of at least
 # 12 characters including upper and lower case, digits and punctuation.
-dotnet run --no-build --project src/Workora.Api -- --seed
+dotnet run --no-build --project workora-api/Workora.Api -- --seed
 ```
 
 Seed is explicit and idempotent. In a fresh disposable WorkoraDB, run the seed twice, then execute tests/sql/verify-foundation.sql with a development migration login before starting the API. The script rolls back the attempted invalid membership. The workspace is `demo` and the account is `member@example.test`. Before serving requests, switch ConnectionStrings__Workora to a dedicated runtime principal with SELECT on Tenants, Companies, TenantUsers, AspNetUsers and AspNetUserClaims, UPDATE on AspNetUsers and INSERT only on LoginHistory. Never run the web service as sa. Keep fixture credentials in the test shell only.
 
 ```bash
 unset WORKORA_FIXTURE_PASSWORD MSSQL_SA_PASSWORD
-dotnet run --no-build --project src/Workora.Api --urls https://localhost:7241
+dotnet run --no-build --project workora-api/Workora.Api --urls https://localhost:7241
 ```
 
 Open /auth/login on that origin. Development OpenAPI is at /openapi/v1.json. /health reports process liveness only. In a separate shell with the same fixture password, run `cd workora-web && npx playwright install chromium && npm run e2e` or set CHROMIUM_PATH to an installed Chromium executable. Without that password the two authenticated browser cases skip.

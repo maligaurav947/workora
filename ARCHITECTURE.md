@@ -6,11 +6,11 @@ Web/mobile/careers → HTTPS reverse proxy → tenant resolution, auth, rate lim
 
 ## Proposed layout
 ```text
-src/Workora.Api/{Controllers,Middleware,Filters,Extensions}
-src/Workora.BuildingBlocks/{Authentication,Authorization,MultiTenancy,Persistence,Messaging,Exceptions,Auditing}
-src/Workora.Modules/{Organization,Employees,Attendance,Leave,Payroll,Recruitment,Onboarding,Performance,Timesheets,Expenses,Assets,Helpdesk,Documents,Offboarding,Reports,Workflows}/
+workora-api/Workora.Api/{Controllers,Middleware,Filters,Extensions}
+workora-api/Workora.BuildingBlocks/{Authentication,Authorization,MultiTenancy,Persistence,Messaging,Exceptions,Auditing}
+workora-api/Workora.Modules/{Organization,Employees,Attendance,Leave,Payroll,Recruitment,Onboarding,Performance,Timesheets,Expenses,Assets,Helpdesk,Documents,Offboarding,Reports,Workflows}/
   {Domain,Application,Infrastructure}
-src/Workora.Infrastructure/{Database,Storage,Email,BackgroundJobs,Integrations}
+workora-api/Workora.Infrastructure/{Database,Storage,Email,BackgroundJobs,Integrations}
 tests/{Workora.UnitTests,Workora.IntegrationTests,Workora.ArchitectureTests}
 workora-web/src/{app,assets,components,layouts,features,services,hooks,permissions,schemas,types,utils}
 workora-web/tests/
