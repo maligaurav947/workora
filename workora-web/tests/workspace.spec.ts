@@ -130,3 +130,43 @@ test("account settings hide owner controls from ordinary members", async ({
 	await page.getByText("Sign out here").click();
 	await expect(page.getByText("Welcome back")).toBeVisible();
 });
+
+test("workforce self-service keeps HR and payroll preparation private", async ({
+	page,
+}) => {
+	const password = process.env.WORKORA_FIXTURE_PASSWORD;
+	test.skip(
+		!password || process.env.WORKORA_WORKFORCE_UI !== "yes",
+		"Requires workforce-fixture.sql",
+	);
+	await page.goto("/");
+	await page.getByLabel("Workspace ID").fill("demo");
+	await page.getByLabel("Work email").fill("member@example.test");
+	await page.locator("#password").fill(password!);
+	await page.getByRole("button", { name: "Sign in" }).click();
+	await page.getByRole("link", { name: /Workforce and payroll/ }).click();
+	await page.reload();
+	await expect(
+		page.getByRole("heading", { name: "Synthetic Member" }),
+	).toBeVisible();
+	await expect(page.getByText("Add employee")).toHaveCount(0);
+	for (const [tab, heading] of [
+		["Attendance", "Shifts and attendance"],
+		["Leave", "Leave and holidays"],
+		["Payroll", "Payroll"],
+	]) {
+		await page.getByRole("button", { name: tab, exact: true }).click();
+		await expect(
+			page.getByRole("heading", { name: new RegExp(heading) }).first(),
+		).toBeVisible();
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+		).toBeTruthy();
+	}
+	await expect(page.getByText("Create frozen draft")).toHaveCount(0);
+	await expect(
+		page.getByText("No visible payslip for this period."),
+	).toBeVisible();
+});

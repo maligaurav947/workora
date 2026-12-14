@@ -1,0 +1,358 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Brand } from "../../components/Brand";
+import { Action, Field, request } from "../administration/Controls";
+import { Attendance, Leave } from "./Time";
+import { Payroll } from "./Payroll";
+import {
+	type Employee,
+	type State,
+	type Send,
+	type Props,
+	dateTime,
+} from "./model";
+import "./workforce.css";
+
+function RecordForm({
+	data,
+	send,
+	person,
+}: {
+	data: State;
+	send: Send;
+	person?: Employee;
+}) {
+	const details = person?.details;
+	return (
+		<Action
+			label={person ? "Save employee" : "Add employee"}
+			save={(f) =>
+				send("employee", {
+					employeeId: person?.id ?? null,
+					email: f.get("email"),
+					name: f.get("name"),
+					day: f.get("day") ?? person?.joined,
+					departmentId: f.get("departments") || null,
+					designationId: f.get("designations") || null,
+					managerId: f.get("manager") || null,
+					version: details?.version,
+					active: !person || f.has("active"),
+				})
+			}
+		>
+			<Field name="name" label="Full name" value={person?.name} />
+			{!person && (
+				<>
+					<Field
+						name="email"
+						label="Existing member email"
+						type="email"
+						limit={254}
+					/>
+					<Field name="day" label="Joining date" type="date" />
+				</>
+			)}
+			{(["departments", "designations"] as const).map((kind) => (
+				<label key={kind}>
+					{kind === "departments" ? "Department" : "Designation"}
+					<select
+						name={kind}
+						defaultValue={
+							(kind === "departments"
+								? details?.departmentId
+								: details?.designationId) ?? ""
+						}
+					>
+						<option value="">Unassigned</option>
+						{data.org
+							?.filter((x) => x.kind === kind)
+							.map((x) => (
+								<option key={x.id} value={x.id}>
+									{x.name}
+								</option>
+							))}
+					</select>
+				</label>
+			))}
+			<label>
+				Reporting manager
+				<select name="manager" defaultValue={details?.managerId ?? ""}>
+					<option value="">Unassigned</option>
+					{data.employees
+						.filter((x) => x.active && x.id !== person?.id)
+						.map((x) => (
+							<option key={x.id} value={x.id}>
+								{x.name}
+							</option>
+						))}
+				</select>
+			</label>
+			{person && (
+				<label>
+					<input type="checkbox" name="active" defaultChecked={person.active} />
+					Active
+				</label>
+			)}
+		</Action>
+	);
+}
+
+function Directory({ data, send }: Props) {
+	const e = data.employees.find((x) => x.id === data.employeeId);
+	const manage = data.rights.includes("employees.manage");
+	return (
+		<>
+			<div>
+				<h2>Employee profile</h2>
+				{e ? (
+					<>
+						<h3>{e.name}</h3>
+						<p>
+							{e.code} · Joined {e.joined} · {e.active ? "Active" : "Inactive"}
+						</p>
+						{manage && (
+							<details>
+								<summary>Edit profile</summary>
+								<RecordForm data={data} person={e} send={send} />
+							</details>
+						)}
+						{(data.own ||
+							data.rights.includes("employees.documents.manage")) && (
+							<details>
+								<summary>Employee documents</summary>
+								{!data.docs.length && <p>No active documents.</p>}
+								{data.docs.map((d) => (
+									<div key={d.id}>
+										<a href={`/api/v1/workforce/documents/${d.id}`}>
+											{d.title}
+										</a>
+										{data.rights.includes("employees.documents.manage") && (
+											<Action
+												label="Archive"
+												save={() => send("archive", { id: d.id })}
+											/>
+										)}
+									</div>
+								))}
+								{data.rights.includes("employees.documents.manage") &&
+									(data.vault ? (
+										<Action
+											label="Register scanned PDF"
+											save={(f) =>
+												send("document", {
+													name: f.get("title"),
+													id: f.get("object"),
+												})
+											}
+										>
+											<Field name="title" label="Document title" />
+											<Field name="object" label="Private vault object ID" />
+										</Action>
+									) : (
+										<p>The private document vault is not configured.</p>
+									))}
+							</details>
+						)}
+						{data.history.length > 0 && <h3>Employment history</h3>}
+						{data.history.map((row) => (
+							<div className="entry" key={row.effectiveUtc}>
+								<b>
+									{row.name} · {row.active ? "Active" : "Inactive"}
+								</b>
+								<p>
+									{[
+										row.department,
+										row.designation,
+										row.manager && `Reports to ${row.manager}`,
+									]
+										.filter(Boolean)
+										.join(" · ")}
+								</p>
+								{dateTime(row.effectiveUtc)}
+							</div>
+						))}
+					</>
+				) : (
+					<p>
+						{manage
+							? "Add the first employee using an active member account."
+							: "No employee profile is linked to your account. Contact your company administrator."}
+					</p>
+				)}
+			</div>
+			{manage && (
+				<div>
+					<h2>New employee</h2>
+					<RecordForm data={data} send={send} />
+				</div>
+			)}
+		</>
+	);
+}
+
+const tabs = ["Employees", "Attendance", "Leave", "Payroll"];
+export function Workforce({ company }: { company: string }) {
+	const [month, setMonth] = useState(() =>
+		new Date().toISOString().slice(0, 7),
+	);
+	const [id, select] = useState("");
+	const [tab, show] = useState(0);
+	const [version, setVersion] = useState(0);
+	const [data, setData] = useState<State>();
+	const [error, fail] = useState("");
+	const [message, notify] = useState("");
+	const retry = useRef(new Map<string, string>());
+	// biome-ignore lint/correctness/useExhaustiveDependencies: version reloads after committed writes
+	useEffect(() => {
+		let current = true;
+		setData(undefined);
+		fail("");
+		const query = new URLSearchParams({ month: `${month}-01` });
+		if (id) query.set("employeeId", id);
+		request<State>(`workforce?${query}`)
+			.then((value) => {
+				if (current) setData(value);
+			})
+			.catch((e) => {
+				if (current) fail(e.message);
+			});
+		return () => {
+			current = false;
+		};
+	}, [month, id, version]);
+	const send: Send = async (action, values) => {
+		const body = JSON.stringify({ employeeId: data?.employeeId, ...values });
+		const fingerprint =
+			action +
+			JSON.stringify({
+				employeeId: data?.employeeId,
+				...values,
+				position: undefined,
+			});
+		const key = retry.current.get(fingerprint) ?? crypto.randomUUID();
+		retry.current.set(fingerprint, key);
+		const response = await fetch(`/api/v1/workforce/${action}`, {
+			method: "POST",
+			body,
+			headers: {
+				"X-Workora": "web",
+				"Content-Type": "application/json",
+				"Idempotency-Key": key,
+			},
+		});
+		if (response.status !== 204) {
+			const problem = await response.json().catch(() => null);
+			throw new Error(
+				problem?.detail ??
+					(
+						{
+							401: "Session expired. Sign in again.",
+							403: "You cannot perform this action.",
+							409: "Duplicate or stale entry. Refresh to check the latest record.",
+						} as Record<number, string>
+					)[response.status] ??
+					"Check the form and try again.",
+			);
+		}
+		retry.current.delete(fingerprint);
+		notify("Changes saved.");
+		setVersion((x) => x + 1);
+	};
+	const View = [Directory, Attendance, Leave, Payroll][tab];
+	return (
+		<>
+			<header>
+				<Brand />
+				<Link to="/app/dashboard">← Dashboard</Link>
+			</header>
+			<div className="overview workforce">
+				<div className="titlebar">
+					<div>
+						<p>{company}</p>
+						<h1>Workforce</h1>
+					</div>
+					<label>
+						Work month
+						<input
+							type="month"
+							value={month}
+							onChange={(e) => {
+								if (e.target.value) {
+									setMonth(e.target.value);
+									notify("");
+								}
+							}}
+						/>
+					</label>
+				</div>
+				<nav aria-label="Workforce modules">
+					{tabs.map((t, i) => (
+						<button
+							type="button"
+							key={t}
+							aria-pressed={tab === i}
+							onClick={() => {
+								show(i);
+								notify("");
+							}}
+						>
+							{t}
+						</button>
+					))}
+				</nav>
+				{error ? (
+					<section>
+						<p role="alert">{error}</p>
+						<button
+							type="button"
+							onClick={() => {
+								select("");
+								setVersion((x) => x + 1);
+							}}
+						>
+							Refresh
+						</button>
+					</section>
+				) : !data ? (
+					<p role="status">Loading workforce…</p>
+				) : (
+					<>
+						{data.employees.length > 0 && (
+							<label className="picker">
+								Employee
+								<select
+									value={data.employeeId ?? ""}
+									onChange={(e) => {
+										select(e.target.value);
+										notify("");
+									}}
+								>
+									{data.employees.map((e) => (
+										<option key={e.id} value={e.id}>
+											{e.name} · {e.code.slice(-5)}
+										</option>
+									))}
+								</select>
+							</label>
+						)}
+						{message && <p role="status">{message}</p>}
+						<div className="workgrid">
+							{tab !== 0 && !data.employeeId ? (
+								<div>
+									<p>Select an employee profile first.</p>
+								</div>
+							) : (
+								<View
+									key={data.employeeId}
+									data={data}
+									send={send}
+									month={month}
+								/>
+							)}
+						</div>
+					</>
+				)}
+			</div>
+		</>
+	);
+}

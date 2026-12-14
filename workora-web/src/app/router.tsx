@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Panel } from "../features/administration/Panel";
 import { Recovery } from "../features/auth/Recovery";
 import { useState } from "react";
@@ -8,6 +9,11 @@ import { useDispatch } from "react-redux";
 import { Login } from "../features/auth/Login";
 import { api } from "../services/baseApi";
 
+const Workforce = lazy(() =>
+	import("../features/workforce/Workforce").then((m) => ({
+		default: m.Workforce,
+	})),
+);
 export function Router() {
 	const { pathname } = useLocation();
 	const { data, error, isFetching, refetch } = api.useSummaryQuery(undefined, {
@@ -37,6 +43,16 @@ export function Router() {
 	const path = active ? "/app/dashboard" : "/auth/login";
 	return (
 		<Routes>
+			{active && (
+				<Route
+					path="/app/workforce"
+					element={
+						<Suspense fallback={<p role="status">Loading workforce…</p>}>
+							<Workforce company={data.company} />
+						</Suspense>
+					}
+				/>
+			)}
 			{active && (
 				<Route
 					path="/app/dashboard"

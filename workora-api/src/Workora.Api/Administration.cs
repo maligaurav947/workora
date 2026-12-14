@@ -13,7 +13,7 @@ internal sealed class Administration(PlatformDb db, IHttpContextAccessor accesso
     private IQueryable<Membership> Members() => db.Set<Membership>().IgnoreQueryFilters().Where(x => x.TenantId == Scope.TenantId && x.CompanyId == Scope.CompanyId);
     private bool MayRegister => Secure && config.GetSection("Provisioning:Accounts").Get<string[]>()?.Contains(Actor.Email, StringComparer.OrdinalIgnoreCase) == true;
     private bool Secure => Actor.EmailConfirmed && Actor.TwoFactorEnabled;
-    private async Task<string[]> Rights()
+    internal async Task<string[]> Rights()
     {
         var self = await db.Set<Membership>().SingleAsync(x => x.TenantId == Scope.TenantId && x.CompanyId == Scope.CompanyId && x.UserId == Actor.Id && x.Active);
         var role = await Rows<AccessRole>().SingleOrDefaultAsync(x => x.Id == self.RoleId);

@@ -1,0 +1,206 @@
+import { Action, Field } from "../administration/Controls";
+import type { Props } from "./model";
+const labels = {
+	bonus: "Bonus and incentives",
+	settlement: "Settlement earnings",
+	otherDeduction: "Other deductions",
+	pf: "PF",
+	esic: "ESIC",
+	pt: "Professional tax",
+	tds: "TDS",
+	employer: "Employer contribution",
+};
+type Evidence = {
+	reference: string;
+	divisor: number;
+	minimumMinutes: number;
+	days: {
+		day: string;
+		basis: string;
+		paid: boolean;
+		minutes: number;
+		approvedOvertime: number;
+	}[];
+	adjustments: Record<string, number>;
+	totals: { basic: number; allowance: number };
+};
+function Money({ label, name }: { label: string; name: string }) {
+	return (
+		<label>
+			{label}
+			<input
+				type="number"
+				step=".01"
+				min="0"
+				max="999999999"
+				name={name}
+				required
+			/>
+		</label>
+	);
+}
+export function Payroll({ data, send, month }: Props) {
+	const { salary, slip } = data;
+	const day = `${month}-01`;
+	const prepare = data.rights.includes("payroll.prepare") && !data.own;
+	const evidence: Evidence | undefined = slip && JSON.parse(slip.snapshot);
+	return (
+		<>
+			<div>
+				<h2>{month} · Payroll</h2>
+				<p>Simulation only. No payments or statutory filings.</p>
+				{data.report && (
+					<details className="report">
+						<summary>Monthly salary report</summary>
+						{!data.report.length && <p>No payroll entries for this month.</p>}
+						{data.report.map((row, i) => (
+							<div className="entry" key={row.name + String(i)}>
+								<b>
+									{row.name} · {row.status}
+								</b>
+								<p>
+									{row.currency} · Gross {row.gross} · Deductions{" "}
+									{row.deductions} · Net {row.net}
+								</p>
+							</div>
+						))}
+					</details>
+				)}
+				{salary && (
+					<p>
+						Monthly salary · {salary.currency} {salary.basic} basic +{" "}
+						{salary.allowance} allowance from {salary.month}
+					</p>
+				)}
+				{!slip || !evidence ? (
+					<p>No visible payslip for this period.</p>
+				) : (
+					<>
+						<h3>
+							{slip.status} · {slip.currency} {slip.net.toFixed(2)} net
+						</h3>
+						<p>
+							Gross {slip.gross} · Deductions {slip.deductions}
+						</p>
+						<p>
+							{evidence.days.filter((d) => d.paid).length} paid days /{" "}
+							{evidence.divisor} · {evidence.reference} · Minimum{" "}
+							{evidence.minimumMinutes} minutes
+						</p>
+						<div className="entry">
+							Basic {evidence.totals.basic} · Allowance{" "}
+							{evidence.totals.allowance}
+						</div>
+						{Object.entries(labels).map(([key, label]) => (
+							<div key={key} className="entry">
+								{label} · {evidence.adjustments[key]}
+							</div>
+						))}
+						<details>
+							<summary>Attendance and leave inputs</summary>
+							{evidence.days.map((d) => (
+								<p key={d.day}>
+									{d.day} · {d.basis} · {d.paid ? "Paid" : "Unpaid"} ·{" "}
+									{d.minutes} minutes · {d.approvedOvertime} approved overtime
+									minutes
+								</p>
+							))}
+						</details>
+						{slip.next && !data.own && (
+							<Action
+								label={`Move to ${slip.next}`}
+								save={() =>
+									send("advance", { id: slip.id, status: slip.status })
+								}
+							/>
+						)}
+						{slip.canVoid && !data.own && (
+							<details>
+								<summary>Void unapproved draft</summary>
+								<p>
+									The original calculation stays in the audit history. This
+									reopens the month for corrections.
+								</p>
+								<Action
+									label="Confirm void"
+									save={() =>
+										send("void", { id: slip.id, status: slip.status })
+									}
+								/>
+							</details>
+						)}
+						{slip.status === "Published" && (
+							<button type="button" onClick={() => window.print()}>
+								Print payslip
+							</button>
+						)}
+					</>
+				)}
+			</div>
+			{prepare && !slip && (
+				<div>
+					<h2>Salary version</h2>
+					<Action
+						label={`Set salary from ${month}`}
+						save={(f) =>
+							send("salary", {
+								day,
+								currency: f.get("currency"),
+								basic: Number(f.get("basic")),
+								allowance: Number(f.get("allowance")),
+							})
+						}
+					>
+						<Field
+							label="Currency code"
+							name="currency"
+							pattern="[A-Z]{3}"
+							limit={3}
+						/>
+						<Money name="basic" label="Monthly basic" />
+						<Money name="allowance" label="Monthly allowance" />
+					</Action>
+					{salary && (
+						<>
+							<h2>Prepare payslip</h2>
+							<p>
+								Enter reviewed test amounts. A scheduled day counts in full when
+								worked minutes meet your threshold. Paid leave and paid holidays
+								count once. A draft freezes the month’s inputs.
+							</p>
+							<Action
+								label="Create frozen draft"
+								save={(f) =>
+									send("run", {
+										day,
+										minimumMinutes: Number(f.get("minimumMinutes")),
+										divisor: Number(f.get("divisor")),
+										reference: f.get("reference"),
+										adjustments: Object.fromEntries(
+											Object.keys(labels).map((k) => [k, Number(f.get(k))]),
+										),
+									})
+								}
+							>
+								<Field
+									name="minimumMinutes"
+									label="Minimum worked minutes per paid day"
+									type="number"
+								/>
+								<Field
+									name="divisor"
+									label="Proration divisor in days"
+									type="number"
+								/>
+								<Field name="reference" label="Reviewed policy reference" />
+								{Object.entries(labels).map(([key, label]) => (
+									<Money key={key} name={key} label={label} />
+								))}
+							</Action>
+						</>
+					)}
+				</div>
+			)}
+		</>
+	);
+}

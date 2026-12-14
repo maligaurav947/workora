@@ -307,3 +307,24 @@ All paths below are relative to `/api/v1`. Use HTTPS, same-origin cookies and `X
 | POST administration/users | New work email only. Creates a passwordless account and queues initial password setup. Share workspace ID separately. |
 | POST administration/access | id, roleId or null, active and version. Changes revoke affected workspace sessions. Owner membership is immutable here. |
 | GET administration/audit?page=1 | Company-scoped audit timeline, 20 entries per page, newest first. |
+
+### WK-FE-004 implemented MVP routes
+
+The dashboard links to `/app/workforce`. The current API groups commands under `/api/v1/workforce`. The separate employee, attendance, leave and payroll resources above remain the longer-term catalog.
+
+- GET the base route with optional employeeId and month (first day, ISO). Returns server-filtered roster, current employee, recent history, month-specific shifts, requests, holidays and accessible payroll details. Leave balances cover the selected calendar year. A missing or foreign employee ID returns 404. Unprivileged accounts see only their own profile and the relevant team calendar.
+- GET documents/{id} rechecks tenant, company, access and the approved file digest on each download. It records an audit event before serving the attachment.
+- POST {action} takes HTTPS JSON with X-Workora set to web and an Idempotency-Key UUID. Reuse the key only for an identical retry. Success returns 204. Validation failures return 400, authentication and authorization failures return 401 or 403, missing resources return 404, and conflicting state returns 409. Reread after mutations.
+
+| Command | Required inputs and scope |
+| --- | --- |
+| employee | employees.manage. Create with active member email, name and joining day. Update with employeeId, version, name, active and optional departmentId, designationId, managerId. |
+| document, archive | employees.documents.manage. Supply employeeId, id and title in name for registration. Archive takes document id. |
+| shift | attendance.manage. Supply employeeId, local day, offset start/end, grace minutes and remote flag. |
+| punch, device | Self web punch or manager importing a signed device event. Supply employeeId, day and kind (in, break, resume, out). See SIT configuration for optional evidence. |
+| leave-type, holiday | leave.manage. Supply name and paid flag. Holidays also require day. |
+| grant, carry, comp-off | leave.manage. Supply employeeId, typeId, day and whole units. Comp-off requires approved overtime on that day. |
+| request, review | Request with employeeId, day, kind (Leave, Correction, Overtime) and typeId or minutes. Review with id, day, employeeId, typeId if applicable and status Approved or Rejected. The requester can cancel leave with Cancelled. |
+| salary | payroll.prepare. Supply employeeId, effective month in day, basic, allowance and three-letter currency. |
+| run | payroll.prepare. Supply employeeId, day, minimumMinutes, divisor, reference and adjustments (bonus, otherDeduction, pf, esic, pt, tds, employer, settlement). All amounts are synthetic inputs. |
+| advance, void | Supply employeeId, payslip id and expected status. The server determines the next permitted stage. Makers may withdraw early drafts. An independent approver may void a submitted calculation. |
