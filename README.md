@@ -52,7 +52,7 @@ export ASPNETCORE_ENVIRONMENT=Development
 dotnet run --no-build --project src/Workora.Api -- --seed
 ```
 
-Seed is explicit and idempotent. The workspace is `demo` and the account is `member@example.test`. Before serving requests, switch ConnectionStrings__Workora to a dedicated runtime principal with SELECT on Tenants, Companies, TenantUsers, AspNetUsers and AspNetUserClaims, UPDATE on AspNetUsers and INSERT only on LoginHistory. Never run the web service as sa. Keep fixture credentials in the test shell only.
+Seed is explicit and idempotent. In a fresh disposable WorkoraDB, run the seed twice, then execute tests/sql/verify-foundation.sql with a development migration login before starting the API. The script rolls back the attempted invalid membership. The workspace is `demo` and the account is `member@example.test`. Before serving requests, switch ConnectionStrings__Workora to a dedicated runtime principal with SELECT on Tenants, Companies, TenantUsers, AspNetUsers and AspNetUserClaims, UPDATE on AspNetUsers and INSERT only on LoginHistory. Never run the web service as sa. Keep fixture credentials in the test shell only.
 
 ```bash
 unset WORKORA_FIXTURE_PASSWORD MSSQL_SA_PASSWORD
