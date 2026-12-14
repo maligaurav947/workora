@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { ChangePassword } from "../features/auth/ChangePassword";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Dashboard } from "../features/dashboard/Dashboard";
+import { Link, useLocation, Navigate, Route, Routes } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { Login } from "../features/auth/Login";
 import { api } from "../services/baseApi";
 
 export function Router() {
-	const { data, error, isFetching, refetch } = api.useMeQuery(undefined, {
-		pollingInterval: location.pathname === "/app/profile" ? 60000 : 0,
+	const { pathname } = useLocation();
+	const { data, error, isFetching, refetch } = api.useSummaryQuery(undefined, {
+		pollingInterval: pathname.startsWith("/app/") ? 60000 : 0,
 	});
 	const [logout, state] = api.useLogoutMutation();
 	const dispatch = useDispatch();
@@ -28,11 +30,23 @@ export function Router() {
 			</section>
 		);
 	const active = data && !error;
-	const path = active ? "/app/profile" : "/auth/login";
+	const path = active ? "/app/dashboard" : "/auth/login";
 	return (
 		<Routes>
+			{active && (
+				<Route
+					path="/app/dashboard"
+					element={
+						<Dashboard
+							summary={data}
+							refreshing={isFetching}
+							refresh={refetch}
+						/>
+					}
+				/>
+			)}
 			<Route
-				path={path}
+				path={active ? "/app/profile" : "/auth/login"}
 				element={
 					active && changing ? (
 						<ChangePassword
@@ -49,6 +63,13 @@ export function Router() {
 						/>
 					) : active ? (
 						<section>
+							<Link
+								className="back"
+								to="/app/dashboard"
+								onClick={() => setChanging(false)}
+							>
+								← Dashboard
+							</Link>
 							<h1>{data.company}</h1>
 							<p>You're signed in to your workspace.</p>
 							<button

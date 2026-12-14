@@ -1,0 +1,154 @@
+main.dashboard {
+	display: block;
+	--surface: #fff;
+	--accent: #4338ca;
+	background: #f5f7fc;
+	overflow-wrap: anywhere;
+}
+.dashboard header,
+.dashboard .panel-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+.dashboard header {
+	background: var(--surface);
+	border-bottom: 1px solid var(--border);
+	padding: 16px max(5%, calc((100% - 1120px) / 2));
+}
+.dashboard strong {
+	font-size: 23px;
+	gap: 6px;
+}
+.dashboard strong svg {
+	width: 32px;
+	color: var(--accent);
+}
+.dashboard a,
+.dashboard button,
+.back {
+	font-weight: 600;
+	color: var(--accent);
+	font-size: 15px;
+}
+.dashboard .overview {
+	width: min(90%, 1120px);
+	margin: 32px auto;
+}
+.dashboard .welcome {
+	padding: clamp(24px, 4vw, 48px);
+	border-radius: 16px;
+	color: white;
+	background:
+		url(/horizon.svg) right bottom / auto 95% no-repeat,
+		linear-gradient(115deg, #28227b, #6354e8);
+}
+.dashboard .welcome h1 {
+	font-size: clamp(30px, 4vw, 48px);
+	margin: 6px 0 12px;
+	line-height: 1.15;
+}
+.dashboard .welcome div:first-child {
+	text-transform: uppercase;
+	font-weight: 700;
+	font-size: 12px;
+	letter-spacing: 0.14em;
+}
+.dashboard .panels {
+	display: grid;
+	grid-template-columns: 2fr minmax(290px, 1fr);
+	gap: 24px;
+	margin-top: 24px;
+}
+.dashboard section {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	width: 100%;
+	padding: 24px;
+}
+.dashboard h2 {
+	font-size: 20px;
+	margin: 0;
+	letter-spacing: -0.5px;
+}
+.dashboard h3 {
+	font-weight: 650;
+	margin-top: 8px;
+}
+.dashboard p {
+	margin: 4px 0;
+	font-size: 15px;
+	white-space: pre-wrap;
+}
+.dashboard .quiet {
+	text-align: center;
+	padding: 36px 0;
+}
+.dashboard .quiet svg {
+	margin: auto;
+	color: var(--accent);
+}
+.dashboard dt,
+.dashboard li time {
+	font-size: 14px;
+	color: var(--muted);
+}
+.dashboard dt {
+	margin-top: 20px;
+}
+.dashboard dd {
+	font-weight: 550;
+	margin-top: 4px;
+}
+.dashboard section a,
+.dashboard li {
+	display: block;
+	padding-top: 16px;
+	margin-top: 20px;
+	border-top: 1px solid var(--border);
+}
+.dashboard button {
+	padding: 10px;
+	border-radius: 8px;
+	border: 1px solid var(--border);
+}
+.dashboard > p,
+.dashboard > section {
+	margin: 48px auto;
+	text-align: center;
+}
+@media (max-width: 800px) {
+	.dashboard .panels {
+		grid-template-columns: 1fr;
+		gap: 16px;
+		margin-top: 16px;
+	}
+	.dashboard .overview {
+		margin: 20px auto;
+	}
+	.dashboard section {
+		padding: 18px;
+	}
+	.dashboard .welcome {
+		background-size:
+			160px auto,
+			cover;
+		background-position:
+			right bottom,
+			center;
+		padding-bottom: 60px;
+	}
+}
+@media (prefers-color-scheme: dark) {
+	main.dashboard {
+		--surface: #19253c;
+		--accent: #c4bfff;
+		background: #0f172a;
+	}
+}
+.dashboard a:hover,
+.back:hover {
+	text-decoration: underline;
+}

@@ -66,8 +66,12 @@ Use `docker compose -f infrastructure/compose.build.yml build api` with Compose 
 
 ## Security boundary
 
-Only self workspace lookup is enabled. Sign-in issues a fixed ten-minute Secure HttpOnly SameSite Strict cookie. POST requires a custom header and the server permits no cross-origin requests. Sign-out invalidates all sessions via the Identity security stamp. No persistent browser tokens or privileged flows. After expiry sign in again. See TASKS.md for outstanding controls. Do not deploy this milestone or apply the reverse migration to populated databases. Recovery requires a reviewed backup and restore procedure.
+Signed-in members land on `/app/dashboard` and can manage their account at `/app/profile`. Only self workspace lookup is enabled. Sign-in issues a fixed ten-minute Secure HttpOnly SameSite Strict cookie. POST requires a custom header and the server permits no cross-origin requests. Sign-out invalidates all sessions via the Identity security stamp. No persistent browser tokens or privileged flows. After expiry sign in again. See TASKS.md for outstanding controls. Do not deploy this milestone or apply the reverse migration to populated databases. Recovery requires a reviewed backup and restore procedure.
 
 ## Public SIT preview
 
 Set GitHub Pages to use GitHub Actions as its source. Successful pushes to `sit` publish only the static preview from `workora-web/dist-pages`. To reproduce it, run `npm run build:pages` in workora-web and serve that directory at /workora/. Its entry point omits the authentication client, disables all inputs and blocks connections and form submissions through CSP. Keep all real data and credentials out of the preview. The separate API and UI artifacts retain normal sign-in behavior.
+
+### WK-FE-003 dashboard notices
+
+Until announcement authoring is available, the API reads optional company-wide notices from the ASP.NET Core configuration array `Dashboard:Announcements`. Each entry needs `TenantId` and `CompanyId` GUIDs, plain-text `Title` and `Content`, and ISO 8601 UTC `PublishAt` and `ExpiresAt`. Publication starts at the first timestamp and ends before the second. Only use content suitable for every member of the specified company. Missing configuration gives an empty list. The dashboard checks for updates every minute and on manual refresh. No database change is required.

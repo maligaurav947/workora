@@ -1,12 +1,19 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+export type Summary = {
+	company: string;
+	workspace: string;
+	signedInAt: string | null;
+	expiresAt: string | null;
+	announcements: { title: string; content: string; publishAt: string }[];
+};
 export const api = createApi({
 	baseQuery: fetchBaseQuery({
 		baseUrl: "/api/v1/",
 		headers: { "X-Workora": "web" },
 	}),
 	endpoints: (builder) => ({
-		me: builder.query<{ company: string }, void>({
-			query: () => "auth/me",
+		summary: builder.query<Summary, void>({
+			query: () => "dashboard/summary",
 			keepUnusedDataFor: 0,
 		}),
 		logout: builder.mutation<void, void>({

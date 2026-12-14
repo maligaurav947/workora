@@ -19,6 +19,11 @@ Base `/api/v1`; HTTPS JSON; ISO 8601 UTC timestamps/local dates explicit; authen
 | GET | `/auth/tenants` |
 
 ### Dashboard
+
+WK-FE-003 implements only `GET /api/v1/dashboard/summary`. The member policy revalidates the cookie and current tenant and company membership. There are no scope parameters. Headers and query strings cannot select another workspace. Invalid or revoked sessions receive 401.
+
+The response contains `company`, `workspace` (slug), `signedInAt`, `expiresAt` (nullable UTC ticket timestamps) and `announcements` (up to five current company-wide notices, newest first, each with `title`, `content` and `publishAt`). No employee totals or team data are returned. The remaining dashboard endpoints are planned.
+
 | Method | Relative route |
 |---|---|
 | GET | `/dashboard/summary` |
