@@ -1,0 +1,43 @@
+name: Workora SIT build
+on:
+  push:
+    branches: [sit]
+  pull_request:
+    branches: [sit]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: workora-api/global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - run: ./scripts/verify.sh
+      - name: Publish API and check build outputs
+        if: github.event_name == 'push'
+        working-directory: workora-api
+        run: |
+          dotnet publish src/Workora.Api/Workora.Api.csproj -c Release --no-restore --self-contained false -p:UseAppHost=false -o ../artifacts/api
+          test -s ../artifacts/api/Workora.Api.dll
+          test -s ../workora-web/dist/index.html
+      - name: Upload SIT API
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: workora-api-sit
+          path: artifacts/api/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload SIT UI
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: workora-ui-sit
+          path: workora-web/dist/
+          if-no-files-found: error
+          retention-days: 14
