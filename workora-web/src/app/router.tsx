@@ -1,3 +1,4 @@
+import { EmployeeServices } from "../features/services/EmployeeServices";
 import { Panel } from "../features/administration/Panel";
 import { Recovery } from "../features/auth/Recovery";
 import { useState } from "react";
@@ -37,6 +38,7 @@ export function Router() {
 	const path = active ? "/app/dashboard" : "/auth/login";
 	return (
 		<Routes>
+			{active && <Route path="/app/services" element={<EmployeeServices />} />}
 			{active && (
 				<Route
 					path="/app/dashboard"

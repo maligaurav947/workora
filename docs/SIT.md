@@ -43,3 +43,7 @@ Configure only through environment secrets. Each environment needs independent v
 ### Local acceptance
 
 Use a new disposable PostgreSQL database, Development, a private empty Mail__Pickup directory, a random WORKORA_FIXTURE_PASSWORD and Provisioning__Accounts__0 set to member@example.test. Build the UI and copy dist contents to the API's ignored wwwroot. Run EF database update, then run the API with --seed once. Serve HTTPS on localhost with TEST_PORT set to the same port for the tests. Run npm run e2e in workora-web for desktop and mobile. Use a separate fresh database and mailbox for DISPOSABLE_WORKORA=yes node tests/administration.mjs. This last test changes the synthetic password, enables MFA and creates a second workspace. It waits for the authentication rate limit window between scenarios.
+
+### Employee services rollout
+
+Review the additive EmployeeServices migration and runtime grants before SIT integration. The application role needs SELECT, INSERT and UPDATE on ServiceRequests. Identity also queries AspNetUserTokens on failed MFA checks, which returned HTTP 500 under the earlier role. The setup adds SELECT only on this Identity table. Review that access before running setup. Test with a disposable database and mail pickup. Assign requests.review only to authorized reviewers and requests.report separately to company reporting staff. Ensure a second secure reviewer is available for the first reviewer's own requests.

@@ -1,0 +1,63 @@
+.dashboard .services-link {
+	display: block;
+	background: var(--surface);
+	padding: 18px 24px;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	margin-top: 24px;
+}
+.services .panels > div {
+	min-width: 0;
+}
+.services section + section {
+	margin-top: 18px;
+}
+.services form {
+	width: 100%;
+	margin-top: 16px;
+}
+.services input,
+.services textarea {
+	width: 100%;
+	display: block;
+	background: transparent;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	margin: 6px 0 12px;
+	padding: 10px;
+	font-size: 16px;
+}
+.services input:focus-visible,
+.services textarea:focus-visible {
+	outline: 3px solid var(--accent);
+}
+.services button {
+	margin: 8px 6px 0 0;
+}
+.services button[type="submit"] {
+	background: var(--brand);
+	color: white;
+	padding-inline: 18px;
+}
+.services progress {
+	display: block;
+	width: 100%;
+	accent-color: var(--accent);
+	height: 10px;
+	margin: 6px 0 14px;
+}
+.services h3 {
+	margin: 20px 0 10px;
+}
+.services [role="status"] {
+	color: var(--accent);
+	font-weight: 600;
+}
+@media (max-width: 500px) {
+	.services .panel-title {
+		flex-wrap: wrap;
+	}
+	.services h1 {
+		font-size: 26px;
+	}
+}

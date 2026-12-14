@@ -307,3 +307,12 @@ All paths below are relative to `/api/v1`. Use HTTPS, same-origin cookies and `X
 | POST administration/users | New work email only. Creates a passwordless account and queues initial password setup. Share workspace ID separately. |
 | POST administration/access | id, roleId or null, active and version. Changes revoke affected workspace sessions. Owner membership is immutable here. |
 | GET administration/audit?page=1 | Company-scoped audit timeline, 20 entries per page, newest first. |
+
+### Employee services · WK-FE-008 / WK-FE-009 / WK-FE-010
+
+All paths below use the authenticated v1 API and the current session's company. POST requires the Workora header. The UI is at `/app/services`.
+
+- GET `/employee-services?from=YYYY-MM-DD&to=YYYY-MM-DD` returns the member's latest 50 requests, up to 50 unread decisions and the oldest 50 pending requests from others for verified MFA reviewers with `requests.review`. Other members receive a null inbox. The report counts all requests by current status for the inclusive UTC submission dates (default last 30 days, maximum 366). Scope is personal unless the secure member holds `requests.report`, which enables company totals. Filters affect only the report.
+- POST `/requests` accepts a client-generated UUID `id` and plain-text `details` (1–500 trimmed characters). Retrying an identical submission returns 204. Reusing the ID for a different submission returns 409.
+- POST `/requests/{id}/approve` or `/requests/{id}/reject` requires review rights. No self-review. One final decision, with 409 on conflicting updates. Repeating the same decision by the same reviewer returns 204.
+- POST `/notifications/{id}/read` marks the member's decision as read. The ID is the request ID. Other users receive 404.

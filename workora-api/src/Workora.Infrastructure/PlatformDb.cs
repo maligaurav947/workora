@@ -47,6 +47,10 @@ public sealed class PlatformDb(DbContextOptions<PlatformDb> options)
         Scoped<AccessRole>("AccessRoles");
         Scoped<AuditEntry>("AuditEntries");
         Scoped<Session>("Sessions");
+        Scoped<ServiceRequest>("ServiceRequests");
+        b.Entity<ServiceRequest>().HasIndex(x => new { x.TenantId, x.CompanyId, x.Requester, x.SubmittedUtc });
+        b.Entity<ServiceRequest>().HasOne<Account>().WithMany().HasForeignKey(x => x.Requester).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ServiceRequest>().HasOne<Account>().WithMany().HasForeignKey(x => x.Reviewer).OnDelete(DeleteBehavior.Restrict);
         b.Entity<AccessRole>().HasIndex(x => new { x.TenantId, x.CompanyId, x.Name }).IsUnique();
         b.Entity<OrgItem>().HasIndex(x => new { x.TenantId, x.CompanyId, x.Kind, x.Name }).IsUnique();
         b.Entity<AuditEntry>().HasIndex(x => new { x.TenantId, x.CompanyId, x.AtUtc });
