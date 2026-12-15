@@ -12,6 +12,7 @@ internal static class WorkforceEndpoints
     {
         var g = app.MapGroup("/api/v1/workforce").RequireAuthorization("member");
         g.MapGet("", (Workforce service, Guid? employeeId, DateOnly? month) => service.Read(employeeId, month));
+        g.MapGet("/overview", (Workforce service, DateOnly day, bool? export) => service.Overview(day, export == true));
         g.MapGet("/documents/{id:guid}", (Workforce service, Guid id) => service.Download(id));
         g.MapPost("/{action}", (Workforce service, string action, Workforce.Command input) => service.Write(action, input));
     }
@@ -67,6 +68,11 @@ internal sealed partial class Workforce(PlatformDb db, IHttpContextAccessor acce
             org,
             docs,
             report,
+            reconciliation = report?.GroupBy(r => new { r.Currency, r.Status }).Select(g => new {
+                g.Key.Currency, g.Key.Status, count = g.Count(), gross = g.Sum(r => r.Gross),
+                deductions = g.Sum(r => r.Deductions), net = g.Sum(r => r.Net),
+                balanced = g.All(r => r.Gross - r.Deductions == r.Net)
+            }),
             geofence = Geofence,
             vault = VaultReady,
             device = Settings["DeviceKey"] != null,
@@ -114,6 +120,7 @@ internal sealed partial class Workforce(PlatformDb db, IHttpContextAccessor acce
     }
     private async Task<IResult> Apply(string action, Command a, Employee? e)
     {
+        if (action is "publish" or "acknowledge") return await Publish(action, a);
         if (action == "employee") return await EmployeeEdit(a, e);
         if (action is "holiday" or "leave-type")
         {

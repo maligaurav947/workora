@@ -298,3 +298,7 @@ The command transaction takes a company advisory lock before checking state and 
 ### ServiceRequests
 
 The company-scoped request row stores the requester, details, UTC submission time, status, optional reviewer and UTC decision time, and a read flag. Status is an optimistic concurrency token. An unread decision supplies the in-app notification. Changes and audit entries commit together. No external delivery is scheduled.
+
+### WK-FE-011 through WK-FE-016
+
+After PreserveVoidedDrafts apply CompanyPublications and RequestReviewRules in order. Both add company-scoped tables with SELECT and INSERT grants for workora_app. Publications are immutable versions per company, kind and title. Acknowledgments reference the composite publication key with a uniqueness constraint per reader and revision. ReviewRules are versioned per company. ServiceRequests snapshot RuleVersion and DualReview at submission. Existing rows retain single review at version zero. FirstReviewer and Status guard concurrent decisions. No existing payroll snapshots are rewritten.

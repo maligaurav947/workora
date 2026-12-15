@@ -57,7 +57,7 @@ public sealed class WorkforceTests
             client.DefaultRequestHeaders.Add("X-Workora", "web");
             return client;
         }
-        using var manager = await Client("manager", "employees.manage,leave.manage,attendance.manage");
+        using var manager = await Client("manager", "employees.manage,leave.manage,attendance.manage,publications.manage,reports.summary.export");
         using var employee = await Client("employee", "");
         using var maker = await Client("maker", "payroll.prepare");
         using var checker = await Client("checker", "payroll.approve");
@@ -181,7 +181,7 @@ public sealed class WorkforceTests
         Assert.Equal(1m, (await employee.GetFromJsonAsync<JsonElement>("?month=2026-01-01")).GetProperty("types")[0].GetProperty("balance").GetDecimal());
         Assert.Equal(204, await Send(maker, "salary", new { employeeId, day = "2025-06-01", basic = 5000, allowance = 600, currency = "INR" }));
         Assert.Equal(204, await Send(maker, "salary", new { employeeId, day = "2025-05-01", basic = 4000, allowance = 400, currency = "INR" }));
-        var run = new { employeeId, day = "2025-05-01", divisor = 4, minimumMinutes = 240, reference = "Synthetic", adjustments = new { bonus = 100, otherDeduction = 25, pf = 75 } };
+        var run = new { employeeId, day = "2025-05-01", divisor = 4, minimumMinutes = 240, reference = "Synthetic", adjustments = new { bonus = 100, otherDeduction = 25, rates = new { pf = new { basis = 750, percent = 10 } } } };
         Assert.Equal(204, await Send(maker, "run", run));
         Assert.Equal(400, await Send(maker, "run", run));
         var draft = (await Read(maker)).GetProperty("slip");
@@ -193,6 +193,10 @@ public sealed class WorkforceTests
         Assert.Equal(3300m, slip.GetProperty("net").GetDecimal());
         Assert.Equal(JsonValueKind.Null, (await Read(employee)).GetProperty("slip").ValueKind);
         Assert.Equal(JsonValueKind.Null, (await Read(manager)).GetProperty("salary").ValueKind);
+        var totals = (await Read(maker)).GetProperty("reconciliation")[0];
+        Assert.True(totals.GetProperty("balanced").GetBoolean());
+        Assert.Equal(3300m, totals.GetProperty("net").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, (await Read(manager)).GetProperty("reconciliation").ValueKind);
         var id = slip.GetProperty("id");
         foreach (var status in new[] { "Draft", "Calculated", "Validated", "Submitted", "Approved", "Finalized" })
         {
@@ -203,5 +207,45 @@ public sealed class WorkforceTests
         Assert.Equal("Published", (await Read(employee)).GetProperty("slip").GetProperty("status").GetString());
         Assert.Equal(403, await Send(maker, "void", new { employeeId, id, status = "Published" }));
         Assert.Equal(403, await Send(finalizer, "advance", new { employeeId, id, status = "Published" }));
+        async Task<JsonElement> Summary(HttpClient client) => await client.GetFromJsonAsync<JsonElement>("overview?day=2025-05-01");
+        Assert.Equal(403, (int)(await employee.GetAsync("overview?day=2025-05-01&export=true")).StatusCode);
+        Assert.Equal(200, (int)(await manager.GetAsync("overview?day=2025-05-01&export=true")).StatusCode);
+        var dashboard = (await Summary(manager)).GetProperty("metrics");
+        Assert.Equal(1, dashboard.GetProperty("Active employees now").GetInt32());
+        Assert.Equal(1, dashboard.GetProperty("Present on date").GetInt32());
+        Assert.Empty((await Summary(employee)).GetProperty("metrics").EnumerateObject());
+        var policy = new { kind = "Policy", name = "Remote work", reference = "Synthetic policy" };
+        Assert.Equal(403, await Send(employee, "publish", policy));
+        Assert.Equal(204, await Send(manager, "publish", policy));
+        Assert.Equal(409, await Send(manager, "publish", policy));
+        var policyVersion = (await Summary(employee)).GetProperty("publications")[0].GetProperty("id").GetGuid();
+        Assert.Equal(404, await Send(stranger, "acknowledge", new { id = policyVersion }));
+        Assert.Equal(204, await Send(employee, "acknowledge", new { id = policyVersion }));
+        Assert.True((await Summary(employee)).GetProperty("publications")[0].GetProperty("read").GetBoolean());
+        Assert.Equal(204, await Send(manager, "publish", new { policy.kind, policy.name, version = policyVersion, reference = "Revised" }));
+        Assert.False((await Summary(employee)).GetProperty("publications")[0].GetProperty("read").GetBoolean());
+        Assert.Equal(404, await Send(employee, "acknowledge", new { id = policyVersion }));
+        var weeks = new { employeeId, day = "2026-03-08", start = "2026-03-08T09:00:00Z", end = "2026-03-08T17:00:00Z", units = 3 };
+        Assert.Equal(403, await Send(employee, "shift", weeks));
+        Assert.Equal(204, await Send(manager, "shift", weeks));
+        Assert.Equal(400, await Send(manager, "shift", new { employeeId, day = "2026-03-01", start = "2026-03-01T09:00:00Z", end = "2026-03-01T17:00:00Z", units = 2 }));
+        Assert.Equal(3, (await manager.GetFromJsonAsync<JsonElement>("?month=2026-03-01")).GetProperty("shifts").GetArrayLength());
+        using var settings = await Client("settings", "requests.configure");
+        using var first = await Client("first", "requests.review");
+        using var second = await Client("second", "requests.review");
+        var enable = new { revision = 0, dualReview = true };
+        Assert.Equal(403, await Send(employee, "../request-settings", enable));
+        Assert.Equal(204, await Send(settings, "../request-settings", enable));
+        Assert.Equal(409, await Send(settings, "../request-settings", enable));
+        var serviceId = Guid.NewGuid();
+        Assert.Equal(204, await Send(employee, "../requests", new { id = serviceId, details = "Synthetic request" }));
+        Assert.Equal(204, await Send(settings, "../request-settings", new { revision = 1, dualReview = false }));
+        var approve = $"../requests/{serviceId}/approve";
+        Assert.Equal(204, await Send(first, approve, new { }));
+        Assert.Equal(403, await Send(first, approve, new { }));
+        async Task<string?> Status() => (await employee.GetFromJsonAsync<JsonElement>("../employee-services")).GetProperty("requests")[0].GetProperty("status").GetString();
+        Assert.Equal("Pending", await Status());
+        Assert.Equal(204, await Send(second, approve, new { }));
+        Assert.Equal("Approved", await Status());
     }
 }

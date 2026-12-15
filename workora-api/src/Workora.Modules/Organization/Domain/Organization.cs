@@ -73,16 +73,30 @@ public sealed class ServiceRequest : CompanyRow
     [MaxLength(500)] public required string Details { get; init; }
     public DateTime SubmittedUtc { get; init; } = DateTime.UtcNow;
     [ConcurrencyCheck] public string Status { get; private set; } = "Pending";
+    public int RuleVersion { get; init; }
+    public bool DualReview { get; init; }
+    [ConcurrencyCheck] public Guid? FirstReviewer { get; private set; }
     public Guid? Reviewer { get; private set; }
     public DateTime? DecidedUtc { get; private set; }
     public bool Read { get; set; }
 
     public bool Decide(Guid actor, bool approve)
     {
-        if (actor == Requester || Status != "Pending") return false;
+        if (actor == Requester || Status != "Pending" || actor == FirstReviewer) return false;
+        if (approve && DualReview && FirstReviewer == null)
+        {
+            FirstReviewer = actor;
+            return true;
+        }
         Reviewer = actor;
         Status = approve ? "Approved" : "Rejected";
         DecidedUtc = DateTime.UtcNow;
         return true;
     }
+}
+
+public sealed class ReviewRule : CompanyRow
+{
+    public int Revision { get; init; }
+    public bool DualReview { get; init; }
 }

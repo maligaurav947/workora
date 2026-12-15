@@ -13,6 +13,17 @@ export type Employee = Named & {
 export type State = {
 	rights: string[];
 	docs: { id: string; title: string; registeredUtc: string }[];
+	reconciliation?:
+		| {
+				currency: string;
+				status: string;
+				count: number;
+				gross: number;
+				deductions: number;
+				net: number;
+				balanced: boolean;
+		  }[]
+		| null;
 	report:
 		| {
 				name: string;

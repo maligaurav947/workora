@@ -9,7 +9,7 @@ internal static class SitSetup
     {
         using var scope = services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<PlatformDb>().Database;
-        string[] allowed = [Foundation, "20261214144509_CoreAdministration", "20261214145406_SessionRotation", "20261214152138_EmployeeServices", "20261214154017_WorkforcePayroll", "20261214154643_WorkforceEvidence", "20261214155251_PreserveVoidedDrafts"];
+        string[] allowed = [Foundation, "20261214144509_CoreAdministration", "20261214145406_SessionRotation", "20261214152138_EmployeeServices", "20261214154017_WorkforcePayroll", "20261214154643_WorkforceEvidence", "20261214155251_PreserveVoidedDrafts", "20261215065557_CompanyPublications", "20261215070148_RequestReviewRules"];
         if (!database.GetMigrations().SequenceEqual(allowed) ||
             (await database.GetAppliedMigrationsAsync()).Any(m => !allowed.Contains(m)))
             throw new InvalidOperationException("Database migration review required.");
@@ -22,6 +22,7 @@ internal static class SitSetup
             GRANT INSERT ON "Tenants" TO workora_app;
             GRANT SELECT, INSERT, UPDATE ON "Companies", "TenantUsers", "AspNetUsers", "OrganizationItems", "AccessRoles", "Sessions", "ServiceRequests" TO workora_app;
             GRANT SELECT, INSERT ON "AuditEntries" TO workora_app;
+            GRANT SELECT, INSERT ON "Publications", "Acknowledgments", "ReviewRules" TO workora_app;
             GRANT INSERT ON "LoginHistory" TO workora_app;
             GRANT SELECT,INSERT ON "EmploymentHistory","Shifts","PunchEvents","Holidays","LeaveTypes","LeaveLedger","SalaryVersions","CommandReceipts" TO workora_app;
             GRANT SELECT,INSERT,UPDATE ON "Employees" TO workora_app;

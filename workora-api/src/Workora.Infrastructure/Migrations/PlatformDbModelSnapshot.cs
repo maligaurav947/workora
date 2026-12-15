@@ -339,6 +339,31 @@ namespace Workora.Infrastructure.Migrations
                     b.ToTable("OrganizationItems", (string)null);
                 });
 
+            modelBuilder.Entity("Workora.Organization.Domain.ReviewRule", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("DualReview")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "CompanyId", "Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("ReviewRules", (string)null);
+                });
+
             modelBuilder.Entity("Workora.Organization.Domain.ServiceRequest", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -358,6 +383,13 @@ namespace Workora.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<bool>("DualReview")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("FirstReviewer")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("Read")
                         .HasColumnType("boolean");
 
@@ -366,6 +398,9 @@ namespace Workora.Infrastructure.Migrations
 
                     b.Property<Guid?>("Reviewer")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("RuleVersion")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Status")
                         .IsConcurrencyToken()
@@ -376,6 +411,8 @@ namespace Workora.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("TenantId", "CompanyId", "Id");
+
+                    b.HasIndex("FirstReviewer");
 
                     b.HasIndex("Requester");
 
@@ -444,6 +481,34 @@ namespace Workora.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Tenants", (string)null);
+                });
+
+            modelBuilder.Entity("Workora.Workforce.Domain.Acknowledgment", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PublicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ReadUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Reader")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "CompanyId", "Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "PublicationId", "Reader")
+                        .IsUnique();
+
+                    b.ToTable("Acknowledgments", (string)null);
                 });
 
             modelBuilder.Entity("Workora.Workforce.Domain.CommandReceipt", b =>
@@ -755,6 +820,46 @@ namespace Workora.Infrastructure.Migrations
                     b.ToTable("Payslips", (string)null);
                 });
 
+            modelBuilder.Entity("Workora.Workforce.Domain.Publication", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Author")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("PublishedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("TenantId", "CompanyId", "Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "Kind", "Title", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("Publications", (string)null);
+                });
+
             modelBuilder.Entity("Workora.Workforce.Domain.Punch", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -1008,8 +1113,22 @@ namespace Workora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Workora.Organization.Domain.ReviewRule", b =>
+                {
+                    b.HasOne("Workora.Organization.Domain.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Workora.Organization.Domain.ServiceRequest", b =>
                 {
+                    b.HasOne("Account", null)
+                        .WithMany()
+                        .HasForeignKey("FirstReviewer")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Account", null)
                         .WithMany()
                         .HasForeignKey("Requester")
@@ -1033,6 +1152,21 @@ namespace Workora.Infrastructure.Migrations
                     b.HasOne("Workora.Organization.Domain.Company", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Workora.Workforce.Domain.Acknowledgment", b =>
+                {
+                    b.HasOne("Workora.Organization.Domain.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Workora.Workforce.Domain.Publication", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId", "PublicationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1157,6 +1291,15 @@ namespace Workora.Infrastructure.Migrations
                     b.HasOne("Workora.Workforce.Domain.Employee", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "CompanyId", "EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Workora.Workforce.Domain.Publication", b =>
+                {
+                    b.HasOne("Workora.Organization.Domain.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

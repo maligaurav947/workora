@@ -8,11 +8,30 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
+| WK-FE-011 | Dashboard | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
+| WK-FE-012 | Attendance and shifts | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
+| WK-FE-013 | Payroll | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
+| WK-FE-014 | Document management | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
+| WK-FE-015 | Reports and analytics | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
+| WK-FE-016 | System settings | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
 | WK-FE-003 | M01 Application Dashboard | feature/WK-FE-003-application-dashboard | Owner approved SIT for b9e8c86 on 2026-12-14 ([PR #1](https://github.com/maligaurav947/workora/pull/1)). Live verification pending | 14 API, 4 UI and 8 browser tests passed locally with SIT 2efdfb0. Both builds and EF model check passed. | — |
 | WK-FE-001 | F04 Change password | feature/WK-FE-001-change-password | Owner approved SIT on 2026-12-14. SIT passed, awaiting UAT review | Local builds, lint, 11 API and 4 UI tests passed. EF model unchanged. [SIT CI](https://github.com/maligaurav947/workora/actions/runs/49311209865) passed for c2b284d. Live Chromium verified two sessions revoked, old password rejected, new password accepted, demo password restored and logout. | — |
-| WK-FE-002 | Core Platform & Administration | feature/WK-FE-002-core-platform-administration | Local verification passed, awaiting SIT approval | See below | — |
-| WK-FE-004 | Workforce & Payroll Management | feature/WK-FE-004-workforce-payroll | Local MVP verified, payroll review pending | M02–M05 and integrated acceptance below | 2026-12-14 |
+| WK-FE-002 | Core Platform & Administration | feature/WK-FE-002-core-platform-administration | In SIT at 2efdfb0, hosted verification pending | See below | — |
+| WK-FE-004 | Workforce & Payroll Management | feature/WK-FE-004-workforce-payroll | Merged to SIT in PR #3, payroll review pending | M02–M05 and integrated acceptance below | 2026-12-14 |
 | WK-FE-008 / WK-FE-009 / WK-FE-010 | Employee self-service, request analytics and notifications | feature/WK-FE-008-employee-services | Owner approved SIT including migration and grants for 9cac486 on 2026-12-14 ([PR #2](https://github.com/maligaurav947/workora/pull/2)). Live verification pending | Local 17 API, 4 UI, 8 browser tests and multi-user PostgreSQL scenario passed | — |
+
+### WK-FE-011 through WK-FE-016 · shared verification
+
+One branch from f1e9e66 per owner instruction. Each check below covers the listed increment only. Review both migrations and new permissions before SIT. No release branch changes.
+
+- [x] WK-FE-011 Company-scoped dashboard metrics, work anniversaries, holidays and pending workforce counts. Birthday data and audience targeting remain open.
+- [x] WK-FE-012 Weekly shifts at fixed UTC intervals with atomic conflict handling. Rotating rosters, daylight-saving adjustments and hardware validation remain open.
+- [x] WK-FE-013 Test deduction rates on explicit bases, frozen evidence and visible totals by currency and stage. Full settlement, bulk processing and statutory review remain open.
+- [x] WK-FE-014 Versioned company-wide text policies, notices and per-version acknowledgments. Scanned uploads and letter generation remain open.
+- [x] WK-FE-015 Permission-gated aggregate CSV and export audit. Historical attrition, full Excel and PDF reporting remain open.
+- [x] WK-FE-016 Single or dual review for general employee requests with rule snapshots. Broader workflow configuration, email delivery and restore rehearsal remain open.
+
+Local evidence from disposable PostgreSQL and synthetic fixtures. API dotnet build --no-restore -m:1 succeeded. dotnet test --no-build passed 16 unit, 1 architecture and 6 integration tests. dotnet ef migrations has-pending-model-changes found no drift. Web npm run lint, npm test (7), npm run build, npm run build:pages and npm run e2e (10 desktop/mobile checks) passed. Browser coverage includes ordinary member visibility. Privileged actions were verified at API level. Next test privileged screens and review open acceptance criteria before release.
 
 ### WK-FE-004 — Workforce & Payroll Management
 
