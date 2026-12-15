@@ -21,7 +21,7 @@ Host=<direct-host>;Port=5432;Database=<database>;Username=<role>;Password=<passw
 - In repository Settings → Environments create **sit**, restricted to branch **sit**. Set environment secrets **SIT_MIGRATION_CONNECTION** (owner connection) and **SIT_FIXTURE_PASSWORD** (a new random password of at least 16 characters with upper and lower case, digits and punctuation).
 - Under Settings → Secrets and variables → Actions → Variables create repository variable **WORKORA_SIT_ENABLED** with value **true**. Keep it off until the dedicated database and secrets are ready.
 - Re-run all jobs of the latest Workora SIT build or push to sit. Verify the setup-sit job passed. It applies only the migrations listed in SitSetup.cs, seeds demo once, and grants restricted runtime permissions. Further migrations require review. Changing the fixture secret does not reset an existing account.
-- Keep GitHub Pages source set to GitHub Actions. Pages remains a separate disabled-login UI preview.
+- Disable branch publishing in repository Settings → Pages → Deploy from a branch → Branch → None → Save. Use Render for SIT.
 
 ## 3. Connect Render
 
@@ -71,8 +71,8 @@ The external scanner must ignore .part files and inspect completed `{tenant:N}-{
 
 ## WK-BG-001 · Build and migration checks
 
-Push a feature/* or bugfix/* branch to run verification with a temporary PostgreSQL 17 service. The workforce test uses the loopback database wk004test_ci. Only a push to sit publishes artifacts, runs the optional database job and deploys the isolated Pages preview. Use the direct merge approval process in RELEASES.md.
+Push a feature/* or bugfix/* branch to run verification with a temporary PostgreSQL 17 service. The workforce test uses the loopback database wk004test_ci. Only a push to sit publishes artifacts and runs the optional database job. Use the direct merge approval process in RELEASES.md.
 
-Check the SIT summary for the exact commit, build, database and preview results. A missing or false repository variable WORKORA_SIT_ENABLED leaves migrations off and emits a warning. An unexpected skip after a successful build fails the summary. Missing credentials fail the enabled setup job. Never put database secrets in the workflow file.
+Check the SIT summary for the exact commit, build and database results. A missing or false repository variable WORKORA_SIT_ENABLED leaves migrations off and emits a warning. An unexpected skip after a successful build fails the summary. Missing credentials fail the enabled setup job. Never put database secrets in the workflow file.
 
 Render deploys independently. Check the live revision, migration history and signed-in workflows before promotion. A green build alone does not establish schema readiness.

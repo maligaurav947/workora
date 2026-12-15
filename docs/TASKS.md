@@ -8,6 +8,7 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
+| WK-BG-002 | Retire Pages publishing | bugfix/WK-BG-002-retire-pages | Awaiting SIT approval and Pages admin change | actionlint and workflow checks | — |
 | WK-BG-001 | SIT build and database setup visibility | bugfix/WK-BG-001-sit-workflow | Local verification passed, awaiting SIT approval | actionlint, 7 summary cases, scripts/verify.sh (14 UI + 23 API tests), EF drift check | — |
 | WK-FE-018 | Phase B existing module improvements | PR #6 | SIT 0b84745, signed-in verification pending | 23 backend, 14 frontend and 14 browser checks | — |
 | WK-FE-017 | HRMS workspace and module navigation | PR #5 | Merged into SIT at dc34ac1 | 23 backend, 10 frontend and 14 browser checks | — |
