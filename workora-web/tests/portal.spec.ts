@@ -37,7 +37,23 @@ test("HR workspace navigation and directory for 100 employees", async ({
 				history: [
 					{ effectiveUtc: "2026-01-01", name: "Test history", active: true },
 				],
-				shifts: [],
+				shifts: [
+					{
+						id: "s",
+						day: "2026-01-12",
+						startUtc: "2026-01-12T08:00:00Z",
+						endUtc: "2026-01-12T16:00:00Z",
+						events: [],
+						hours: {
+							minutes: 470,
+							late: 10,
+							early: 0,
+							extra: 0,
+							open: false,
+							last: "out",
+						},
+					},
+				],
 				requests: [],
 				types: [],
 				holidays: [],
@@ -111,6 +127,11 @@ test("HR workspace navigation and directory for 100 employees", async ({
 			() => document.documentElement.scrollWidth <= innerWidth,
 		),
 	).toBeTruthy();
+	await visit("Attendance");
+	const report = page.getByRole("region", { name: "Monthly attendance" });
+	await expect(report).toContainText("7h 50m");
+	await report.getByLabel("Show shifts").selectOption("open");
+	await expect(report).toContainText("0 of 1 shifts");
 	await visit("Reports");
 	await expect(
 		page.getByRole("link", { name: "Download Excel" }),

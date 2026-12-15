@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { attendanceReport } from "./attendanceReport";
 import { Action, Field } from "../administration/Controls";
 import { type Props, dateTime, timestamp } from "./model";
 async function locationAtPunch() {
@@ -75,6 +77,20 @@ function Requests({
 export function Attendance(props: Props) {
 	const { data, send } = props;
 	const manager = data.rights.includes("attendance.manage");
+	const [filter, setFilter] = useState("all");
+	const total = attendanceReport(data.shifts.map((s) => s.hours));
+	const shown = data.shifts.filter(
+		({ hours: h }) =>
+			filter === "all" ||
+			(filter === "open"
+				? h.open
+				: !h.open &&
+					(filter === "late"
+						? h.late
+						: filter === "early"
+							? h.early
+							: h.extra) > 0),
+	);
 	if (!manager && !data.own)
 		return (
 			<div>
@@ -86,7 +102,43 @@ export function Attendance(props: Props) {
 			<div>
 				<h2>Shifts and attendance</h2>
 				{!data.shifts.length && <p>No shifts scheduled for this month.</p>}
-				{data.shifts.map((s) => (
+				{data.shifts.length > 0 && (
+					<section className="entry" aria-label="Monthly attendance">
+						<h3>Recorded time · {props.month}</h3>
+						<strong>
+							{Math.floor(total.minutes / 60)}h {total.minutes % 60}m ·{" "}
+							{total.recorded} recorded shifts
+						</strong>
+						<p>
+							Late arrivals · {total.lateDays} ({total.late} min)
+							<br />
+							Early departures · {total.earlyDays} ({total.early} min)
+							<br />
+							Extra time · {total.extra} min
+						</p>
+						<p>
+							Totals exclude {total.open} open shifts. Extra time requires
+							separate payroll review.
+						</p>
+						<label>
+							Show shifts
+							<select
+								value={filter}
+								onChange={(event) => setFilter(event.target.value)}
+							>
+								<option value="all">All shifts</option>
+								<option value="open">Open shifts</option>
+								<option value="late">Late arrivals</option>
+								<option value="early">Early departures</option>
+								<option value="extra">Extra time</option>
+							</select>
+						</label>
+						<p role="status">
+							{shown.length} of {data.shifts.length} shifts
+						</p>
+					</section>
+				)}
+				{shown.map((s) => (
 					<div className="entry" key={s.id}>
 						<b>
 							{s.day} · {s.remote ? "Work from home" : "On site"}
