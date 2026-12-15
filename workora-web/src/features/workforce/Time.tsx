@@ -189,10 +189,22 @@ export function Attendance(props: Props) {
 									start: timestamp(f.get("start")),
 									end: timestamp(f.get("end")),
 									minutes: Number(f.get("grace")),
+									units: Number(f.get("weeks")),
 									remote: f.has("remote"),
 								})
 							}
 						>
+							<label>
+								Weekly occurrences (fixed UTC time)
+								<input
+									type="number"
+									min="1"
+									max="12"
+									name="weeks"
+									defaultValue="1"
+									required
+								/>
+							</label>
 							<Field name="start" label="Starts" type="datetime-local" />
 							<Field name="end" label="Ends" type="datetime-local" />
 							<Field

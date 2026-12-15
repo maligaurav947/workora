@@ -3,7 +3,12 @@ using Workora.Workforce.Domain;
 namespace Workora.Workforce.Application;
 
 public record Hours(int Minutes, int Late, int Early, int Extra, bool Open, string? Last);
-public record Inputs(decimal Bonus, decimal OtherDeduction, decimal Pf, decimal Esic, decimal Pt, decimal Tds, decimal Employer, decimal Settlement);
+public record Inputs(decimal Bonus, decimal OtherDeduction, decimal Pf, decimal Esic, decimal Pt, decimal Tds, decimal Employer, decimal Settlement)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, RateInput>? Rates { get; init; }
+}
+public sealed record RateInput(decimal Basis, decimal Percent);
 public record Totals(decimal Basic, decimal Allowance, decimal Gross, decimal Deductions, decimal Net);
 public record PaidDay(DateOnly Day, string Basis, bool Paid, int Minutes, int ApprovedOvertime);
 public record PayEvidence(Guid SalaryId, decimal MonthlyBasic, decimal MonthlyAllowance, int Divisor, int MinimumMinutes, Inputs Adjustments, PaidDay[] Days, Totals Totals, string Reference);
@@ -36,6 +41,26 @@ public static class Calculations
         return new(minutes, punches.Length == 0 ? 0 : OutsideGrace(punches[0].AtUtc - shift.StartUtc),
             last == "out" ? OutsideGrace(shift.EndUtc - punches[^1].AtUtc) : 0,
             Math.Max(0, minutes - (int)(shift.EndUtc - shift.StartUtc).TotalMinutes), corrected == null && last is not (null or "out"), last);
+    }
+    // Explicit synthetic bases only. Never infer a jurisdiction or a statutory wage base.
+    public static Inputs? ApplyRates(Inputs input)
+    {
+        if (input.Rates == null) return input;
+        foreach (var (name, rate) in input.Rates)
+        {
+            if (rate == null || rate.Basis is < 0 or > 999999999 || decimal.Round(rate.Basis, 2) != rate.Basis ||
+                rate.Percent is < 0 or > 100 || decimal.Round(rate.Percent, 4) != rate.Percent) return null;
+            var amount = decimal.Round(rate.Basis * rate.Percent / 100, 2, MidpointRounding.AwayFromZero);
+            switch (name)
+            {
+                case "pf" when input.Pf == 0: input = input with { Pf = amount }; break;
+                case "esic" when input.Esic == 0: input = input with { Esic = amount }; break;
+                case "pt" when input.Pt == 0: input = input with { Pt = amount }; break;
+                case "tds" when input.Tds == 0: input = input with { Tds = amount }; break;
+                default: return null;
+            }
+        }
+        return input;
     }
     public static Totals Prorate(Salary salary, Inputs a, int paid, int divisor)
     {

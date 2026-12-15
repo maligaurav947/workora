@@ -51,4 +51,18 @@ public class WorkforceRules
         Assert.Equal(0, Calculations.Distance(0, 0, 0, 0));
         Assert.InRange(Calculations.Distance(0, 0, 0, 0.001), 111, 112);
     }
+    [Fact]
+    public void ExplicitRatesRoundIndividuallyAndRejectDoubleCounting()
+    {
+        var input = new Inputs(0, 0, 0, 0, 0, 0, 0, 0)
+        {
+            Rates = new() { ["pf"] = new(10.05m, 10), ["tds"] = new(400, 2.5m) }
+        };
+        var result = Calculations.ApplyRates(input)!;
+        Assert.Equal(1.01m, result.Pf);
+        Assert.Equal(10m, result.Tds);
+        Assert.Null(Calculations.ApplyRates(input with { Pf = 1 }));
+        Assert.Null(Calculations.ApplyRates(input with { Rates = new() { ["pt"] = new(5, -1) } }));
+        Assert.Null(Calculations.ApplyRates(input with { Rates = new() { ["other"] = new(5, 1) } }));
+    }
 }

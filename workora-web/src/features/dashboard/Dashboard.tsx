@@ -1,3 +1,4 @@
+import { Overview } from "./Overview";
 import { Link } from "react-router-dom";
 import { Brand } from "../../components/Brand";
 import type { Summary } from "../../services/baseApi";
@@ -40,6 +41,7 @@ export function Dashboard({
 				<Link className="services-link" to="/app/services">
 					Employee self-service · Requests, notifications and reports →
 				</Link>
+				<Overview refreshing={refreshing} />
 				<div className="panels">
 					<section aria-label="Company announcements">
 						<div className="panel-title">

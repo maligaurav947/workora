@@ -46,6 +46,9 @@ internal sealed partial class Workforce
         }
         if (a.Adjustments is not Inputs adjustments || a.Reference?.Trim() is not { Length: > 0 and <= 120 } reference || a.Divisor is < 1 or > 31 || a.MinimumMinutes is < 1 or > 1440 ||
             !new[] { adjustments.Bonus, adjustments.OtherDeduction, adjustments.Pf, adjustments.Esic, adjustments.Pt, adjustments.Tds, adjustments.Employer, adjustments.Settlement }.All(Valid)) return Invalid("Review the divisor, input reference and monetary amounts.");
+        if (Calculations.ApplyRates(adjustments) is not { } resolved)
+            return Invalid("Use either a fixed amount or a reviewed rate and basis per deduction.");
+        adjustments = resolved;
         var salary = await For<Salary>(e.Id).Where(x => x.Month <= start).OrderByDescending(x => x.Month).FirstOrDefaultAsync();
         if (salary == null) return Invalid("Set an effective salary first.");
         var shifts = await For<WorkShift>(e.Id).Where(x => x.Day >= start && x.Day < end).OrderBy(x => x.Day).ToListAsync();

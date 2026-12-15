@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Action, Field } from "../administration/Controls";
 import type { Props } from "./model";
 const labels = {
@@ -21,7 +22,9 @@ type Evidence = {
 		minutes: number;
 		approvedOvertime: number;
 	}[];
-	adjustments: Record<string, number>;
+	adjustments: Partial<Record<keyof typeof labels, number>> & {
+		rates?: Record<string, { basis: number; percent: number }>;
+	};
 	totals: { basic: number; allowance: number };
 };
 function Money({ label, name }: { label: string; name: string }) {
@@ -39,6 +42,41 @@ function Money({ label, name }: { label: string; name: string }) {
 		</label>
 	);
 }
+const rateKeys = ["pf", "esic", "pt", "tds"];
+function Deduction({ name, label }: { name: string; label: string }) {
+	const [rate, change] = useState(false);
+	return (
+		<fieldset>
+			<legend>{label}</legend>
+			<label>
+				<input
+					type="checkbox"
+					checked={rate}
+					onChange={(e) => change(e.target.checked)}
+				/>{" "}
+				Calculate from a reviewed test rate
+			</label>
+			{rate ? (
+				<>
+					<Money name={`${name}Basis`} label="Calculation basis" />
+					<label>
+						Rate (%)
+						<input
+							type="number"
+							min="0"
+							max="100"
+							step="0.0001"
+							name={`${name}Percent`}
+							required
+						/>
+					</label>
+				</>
+			) : (
+				<Money name={name} label="Fixed amount" />
+			)}
+		</fieldset>
+	);
+}
 export function Payroll({ data, send, month }: Props) {
 	const { salary, slip } = data;
 	const day = `${month}-01`;
@@ -52,6 +90,17 @@ export function Payroll({ data, send, month }: Props) {
 				{data.report && (
 					<details className="report">
 						<summary>Monthly salary report</summary>
+						{data.reconciliation?.map((r) => (
+							<div className="entry" key={r.currency + r.status}>
+								<b>
+									{r.currency} · {r.status} · {r.count} slips
+								</b>
+								<p>
+									Gross {r.gross} − deductions {r.deductions} = net {r.net}
+								</p>
+								<p>{r.balanced ? "Arithmetic verified" : "Review mismatch"}</p>
+							</div>
+						))}
 						{!data.report.length && <p>No payroll entries for this month.</p>}
 						{data.report.map((row, i) => (
 							<div className="entry" key={row.name + String(i)}>
@@ -93,7 +142,14 @@ export function Payroll({ data, send, month }: Props) {
 						</div>
 						{Object.entries(labels).map(([key, label]) => (
 							<div key={key} className="entry">
-								{label} · {evidence.adjustments[key]}
+								{label} · {evidence.adjustments[key as keyof typeof labels]}
+								{evidence.adjustments.rates?.[key] && (
+									<small>
+										{" "}
+										· {evidence.adjustments.rates[key].percent}% of{" "}
+										{evidence.adjustments.rates[key].basis}
+									</small>
+								)}
 							</div>
 						))}
 						<details>
@@ -176,9 +232,22 @@ export function Payroll({ data, send, month }: Props) {
 										minimumMinutes: Number(f.get("minimumMinutes")),
 										divisor: Number(f.get("divisor")),
 										reference: f.get("reference"),
-										adjustments: Object.fromEntries(
-											Object.keys(labels).map((k) => [k, Number(f.get(k))]),
-										),
+										adjustments: {
+											rates: Object.fromEntries(
+												rateKeys
+													.filter((k) => f.has(`${k}Basis`))
+													.map((k) => [
+														k,
+														{
+															basis: Number(f.get(`${k}Basis`)),
+															percent: Number(f.get(`${k}Percent`)),
+														},
+													]),
+											),
+											...Object.fromEntries(
+												Object.keys(labels).map((k) => [k, Number(f.get(k))]),
+											),
+										},
 									})
 								}
 							>
@@ -193,9 +262,13 @@ export function Payroll({ data, send, month }: Props) {
 									type="number"
 								/>
 								<Field name="reference" label="Reviewed policy reference" />
-								{Object.entries(labels).map(([key, label]) => (
-									<Money key={key} name={key} label={label} />
-								))}
+								{Object.entries(labels).map(([key, label]) =>
+									rateKeys.includes(key) ? (
+										<Deduction key={key} name={key} label={label} />
+									) : (
+										<Money key={key} name={key} label={label} />
+									),
+								)}
 							</Action>
 						</>
 					)}

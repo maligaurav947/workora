@@ -16,6 +16,14 @@ internal sealed partial class Workforce
             if (!Can("attendance.manage")) return Results.Forbid();
             if (a.Day != DateOnly.FromDateTime(a.Start.Date) || a.End <= a.Start || a.End - a.Start > TimeSpan.FromDays(1) || a.Minutes is < 0 or > 1440 ||
               await shifts.AnyAsync(x => x.StartUtc < a.End.UtcDateTime && x.EndUtc > a.Start.UtcDateTime)) return Invalid("Choose a non-overlapping shift up to 24 hours with a matching start date.");
+            if (a.Units < 0 || a.Units > 12 || decimal.Truncate(a.Units) != a.Units)
+                return Invalid("Choose up to 12 weekly occurrences.");
+            for (var i = 1; i < (int)a.Units; i++)
+            {
+                var next = a with { Day = a.Day.AddDays(7 * i), Start = a.Start.AddDays(7 * i), End = a.End.AddDays(7 * i), Units = 1 };
+                var result = await Apply(action, next, e);
+                if (result is not IStatusCodeHttpResult { StatusCode: 204 }) return result;
+            }
             db.Add(new WorkShift { TenantId = T, CompanyId = C, EmployeeId = e.Id, Day = a.Day, StartUtc = a.Start.UtcDateTime, EndUtc = a.End.UtcDateTime, GraceMinutes = a.Minutes, Remote = a.Remote });
             return Results.NoContent();
         }

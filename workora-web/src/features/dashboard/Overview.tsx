@@ -1,0 +1,233 @@
+import { useEffect, useState } from "react";
+import { Action, Field, request } from "../administration/Controls";
+
+type Publication = {
+	id: string;
+	title: string;
+	body: string;
+	kind: "Policy" | "Notice";
+	revision: number;
+	read: boolean;
+	readers: number | null;
+	publishedUtc: string;
+};
+type Report = {
+	canExport?: boolean;
+	metrics: Record<string, number>;
+	departments: Record<string, number>;
+	editor: boolean;
+	holidays: { day: string; name: string }[];
+	publications: Publication[];
+};
+
+export function reportCsv(day: string, report: Report) {
+	const quote = (v: string) =>
+		'"' +
+		(/^[\s\p{Cc}]*[=+@-]/u.test(v) ? "'" : "") +
+		v.replaceAll('"', '""') +
+		'"';
+	const rows = [["Reference date", "Group", "Measure", "Value"]];
+	for (const [group, values] of [
+		["Summary", report.metrics],
+		["Current department", report.departments],
+	] as const) {
+		for (const [label, value] of Object.entries(values))
+			rows.push([day, group, label, String(value)]);
+	}
+	return rows.map((row) => row.map(quote).join(",")).join("\r\n");
+}
+
+function today() {
+	const now = new Date();
+	return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+		.toISOString()
+		.slice(0, 10);
+}
+
+export function Overview({ refreshing }: { refreshing: boolean }) {
+	const [day, select] = useState(today);
+	const [revision, reload] = useState(0);
+	const [data, set] = useState<Report>();
+	const [error, fail] = useState("");
+	useEffect(() => {
+		let active = true;
+		set(undefined);
+		fail("");
+		if (day && !refreshing)
+			request<Report>(
+				`workforce/overview?day=${encodeURIComponent(day)}&revision=${revision}`,
+			)
+				.then((r) => {
+					if (active) set(r);
+				})
+				.catch((e) => {
+					if (active) fail(e.message);
+				});
+		return () => {
+			active = false;
+		};
+	}, [day, refreshing, revision]);
+	async function save(action: string, input: object) {
+		const response = await fetch(`/api/v1/workforce/${action}`, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				"X-Workora": "web",
+				"Idempotency-Key": crypto.randomUUID(),
+			},
+			body: JSON.stringify(input),
+		});
+		if (!response.ok)
+			throw new Error(
+				response.status === 409
+					? "Title already exists or version changed. Refresh and revise the latest version."
+					: "Could not save. Refresh and check your access.",
+			);
+		reload((v) => v + 1);
+	}
+	function editor(p?: Publication) {
+		return (
+			<details>
+				<summary>
+					{p ? "Revise this version" : "Publish a policy or notice"}
+				</summary>
+				<Action
+					label="Publish to company"
+					save={(f) =>
+						save("publish", {
+							version: p?.id,
+							kind: p?.kind ?? f.get("kind"),
+							name: p?.title ?? f.get("title"),
+							reference: f.get("body"),
+						})
+					}
+				>
+					{!p && (
+						<>
+							<label>
+								Type
+								<select name="kind">
+									<option>Policy</option>
+									<option>Notice</option>
+								</select>
+							</label>
+							<Field name="title" label="Title" limit={100} />
+						</>
+					)}
+					<label>
+						Text for all company members
+						<textarea
+							name="body"
+							required
+							rows={5}
+							maxLength={4000}
+							defaultValue={p?.body}
+						/>
+					</label>
+				</Action>
+			</details>
+		);
+	}
+	return (
+		<section className="insights" aria-label="Workforce overview">
+			<div className="panel-title">
+				<h2>Workforce overview</h2>
+				<label>
+					Work date{" "}
+					<input
+						type="date"
+						min="1900-01-01"
+						max="9900-12-31"
+						value={day}
+						onChange={(e) => select(e.target.value)}
+					/>
+				</label>
+			</div>
+			{error ? (
+				<p role="alert">{error}</p>
+			) : !data ? (
+				<p role="status">{day ? "Loading overview…" : "Choose a date."}</p>
+			) : (
+				<>
+					{!!Object.keys(data.metrics).length && (
+						<>
+							<div className="figures">
+								{Object.entries(data.metrics).map(([label, value]) => (
+									<div key={label}>
+										{label}
+										<strong>{value}</strong>
+									</div>
+								))}
+							</div>
+							{!!Object.keys(data.departments).length && (
+								<details>
+									<summary>Current department headcount</summary>
+									{Object.entries(data.departments).map(([label, value]) => (
+										<p key={label}>
+											{label} · {value}
+										</p>
+									))}
+								</details>
+							)}
+							{data.canExport && (
+								<Action
+									label="Download summary CSV"
+									save={async () => {
+										const report = await request<Report>(
+											`workforce/overview?day=${encodeURIComponent(day)}&export=true`,
+										);
+										const download = document.createElement("a");
+										download.download = `workforce-${day}.csv`;
+										download.href = URL.createObjectURL(
+											new Blob([reportCsv(day, report)], {
+												type: "text/csv;charset=utf-8",
+											}),
+										);
+										download.click();
+										setTimeout(() => URL.revokeObjectURL(download.href), 1000);
+									}}
+								/>
+							)}
+						</>
+					)}
+					<h3>Upcoming holidays</h3>
+					{data.holidays.length ? (
+						data.holidays.map((h) => (
+							<p key={h.day}>
+								{h.day} · {h.name}
+							</p>
+						))
+					) : (
+						<p>No holidays scheduled from this date.</p>
+					)}
+					<h3>Policies and notices</h3>
+					{data.editor && editor()}
+					{!data.publications.length && <p>No publications yet.</p>}
+					{data.publications.map((p) => (
+						<details key={p.id}>
+							<summary>
+								{p.title} · {p.kind} v{p.revision}{" "}
+								{p.kind === "Policy" &&
+									(p.read ? "· Acknowledged" : "· Please review")}
+							</summary>
+							<time>{p.publishedUtc.slice(0, 10)}</time>
+							<p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
+							{p.kind === "Policy" && !p.read && (
+								<Action
+									label="Acknowledge this version"
+									save={() => save("acknowledge", { id: p.id })}
+								/>
+							)}
+							{data.editor && (
+								<>
+									{p.kind === "Policy" && <p>Acknowledgments · {p.readers}</p>}
+									{editor(p)}
+								</>
+							)}
+						</details>
+					))}
+				</>
+			)}
+		</section>
+	);
+}
