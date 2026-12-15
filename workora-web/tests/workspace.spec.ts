@@ -167,6 +167,14 @@ test("workforce self-service keeps HR and payroll preparation private", async ({
 	await page.locator("#password").fill(password!);
 	await page.getByRole("button", { name: "Sign in" }).click();
 	await expect(page.getByText("No publications yet.")).toBeVisible();
+	await expect(
+		page.getByRole("link", { name: "Reports", exact: true }),
+	).toHaveCount(0);
+	await page.getByRole("link", { name: "Open updates" }).click();
+	await expect(
+		page.getByRole("heading", { name: "Notification center" }),
+	).toBeVisible();
+	await page.getByRole("link", { name: /Dashboard/ }).click();
 	await expect(page.getByText("Publish a policy or notice")).toHaveCount(0);
 	await expect(page.getByText("Download summary CSV")).toHaveCount(0);
 	await page.getByRole("link", { name: /Workforce and payroll/ }).click();

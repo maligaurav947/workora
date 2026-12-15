@@ -1,0 +1,135 @@
+import { test, expect } from "@playwright/test";
+
+test("HR workspace navigation and directory for 100 employees", async ({
+	page,
+}, info) => {
+	const rights = ["employees.manage", "attendance.manage"];
+	const employees = Array.from({ length: 100 }, (_, i) => ({
+		id: String(i + 1),
+		code: `EMP-${String(i + 1).padStart(5, "0")}`,
+		name: `Member ${i + 1}`,
+		joined: "2024-01-10",
+		active: i !== 99,
+		details: { departmentId: i % 2 ? "dev" : "hr" },
+	}));
+	await page.route("**/api/v1/dashboard/summary", (r) =>
+		r.fulfill({
+			json: {
+				company: "Example Studio",
+				workspace: "demo",
+				announcements: [],
+				rights,
+			},
+		}),
+	);
+	await page.route("**/api/v1/workforce?*", (r) =>
+		r.fulfill({
+			json: {
+				rights,
+				employees,
+				org: [
+					{ id: "dev", name: "Engineering", kind: "departments" },
+					{ id: "hr", name: "People", kind: "departments" },
+				],
+				employeeId:
+					new URL(r.request().url()).searchParams.get("employeeId") ?? "1",
+				docs: [],
+				history: [
+					{ effectiveUtc: "2026-01-01", name: "Test history", active: true },
+				],
+				shifts: [],
+				requests: [],
+				types: [],
+				holidays: [],
+				calendar: [],
+			},
+		}),
+	);
+	await page.route("**/api/v1/workforce/overview?*", (r) =>
+		r.fulfill({
+			json: {
+				metrics: {
+					"Active employees now": 99,
+					"Present on date": 90,
+					"Late arrivals on date": 10,
+					"Absent on date": 4,
+				},
+				departments: { Engineering: 49, People: 50 },
+				holidays: [],
+				publications: [],
+			},
+		}),
+	);
+	await page.goto("/app/dashboard");
+	await expect(page.getByText("Headcount by department")).toBeVisible();
+	const mobile = info.project.name === "mobile";
+	async function visit(name: string) {
+		if (mobile) await page.getByRole("button", { name: "Open menu" }).click();
+		await page
+			.getByRole("navigation", { name: "Main navigation" })
+			.getByRole("link", { name, exact: true })
+			.click();
+	}
+	if (!mobile) {
+		await page.getByRole("button", { name: "Collapse sidebar" }).click();
+		await page.getByRole("button", { name: "Expand sidebar" }).click();
+	}
+	await page.getByLabel("Color theme").selectOption("dark");
+	await visit("Employees");
+	await page.reload();
+	await expect(page.getByLabel("Color theme")).toHaveValue("dark");
+	const directory = page.getByRole("region", { name: "Employee directory" });
+	await expect(directory.getByText("100 of 100")).toBeVisible();
+	await directory.getByLabel("Next page").click();
+	await directory
+		.getByRole("button", { name: "Member 12", exact: true })
+		.click();
+	await expect(page.getByRole("heading", { name: "Member 12" })).toBeVisible();
+	await page.getByRole("button", { name: "History", exact: true }).click();
+	await expect(page.getByText("Employment history")).toBeVisible();
+	await directory.getByLabel("Department").selectOption("dev");
+	await expect(directory.getByText("50 of 100")).toBeVisible();
+	await directory.getByLabel("Status").selectOption("inactive");
+	await expect(directory.getByText("1 of 100", { exact: true })).toBeVisible();
+	await directory.getByRole("searchbox").fill("missing");
+	await expect(directory.getByText(/No matching employees/)).toBeVisible();
+	await directory.getByRole("searchbox").fill("EMP-00100");
+	await expect(directory.getByText("Member 100")).toBeVisible();
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBeTruthy();
+	await visit("Reports");
+	await expect(page.getByText("Attendance on selected date")).toBeVisible();
+	await visit("Documents");
+	await expect(page.getByText("Policies and notices")).toBeVisible();
+});
+
+test("pending owner gets security guidance without a management menu", async ({
+	page,
+}) => {
+	await page.route("**/api/v1/dashboard/summary", (r) =>
+		r.fulfill({
+			json: {
+				company: "Demo",
+				workspace: "demo",
+				announcements: [],
+				rights: [],
+				setupRequired: true,
+			},
+		}),
+	);
+	await page.route("**/api/v1/workforce/overview?*", (r) =>
+		r.fulfill({
+			json: { metrics: {}, departments: {}, holidays: [], publications: [] },
+		}),
+	);
+	await page.goto("/app/dashboard");
+	await expect(
+		page.getByRole("link", { name: /Open security settings/ }),
+	).toHaveAttribute("href", "/app/settings");
+	await expect(page.getByRole("link", { name: "Administration" })).toHaveCount(
+		0,
+	);
+});

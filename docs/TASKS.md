@@ -8,6 +8,7 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
+| WK-FE-017 | HRMS workspace and module navigation | feature/WK-FE-017-hrms-workspace | Locally verified, awaiting SIT approval | 23 backend, 10 frontend and 14 browser checks | — |
 | WK-FE-011 | Dashboard | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
 | WK-FE-012 | Attendance and shifts | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
 | WK-FE-013 | Payroll | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
@@ -302,3 +303,11 @@ One branch and review cover the request lifecycle. Members submit and track gene
 Local checks included npm run lint, npm run typecheck, npm test, npm run build, dotnet build, dotnet test, EF migration consistency, npm run e2e and node tests/administration.mjs against disposable PostgreSQL. Confirmed duplicate handling, scoped reporting, conflicting decisions, notification ownership and permission denial.
 
 Remaining scope includes HR-specific self-service transactions, M15 source reports and exports, configurable multi-step workflows and external notifications. Next review migration and permissions before SIT. No production rollout.
+
+### WK-FE-017 · Phase A local verification
+
+- [x] Responsive navigation, role-specific links, security setup prompt, theme control, dedicated module routes and backward-compatible Workforce URL.
+- [x] Search and filter the directory, page through employee records, and switch profile, history and authorized document views.
+- [x] Dashboard metrics and charts, company publication page, reports, notification center and confirmation prompts for sensitive changes.
+
+API checks passed using dotnet build --no-restore -m:1 and dotnet test --no-build with a disposable local PostgreSQL database (16 unit, 1 architecture, 6 integration). EF reported no pending changes. Web checks passed using npm run lint, npm run typecheck, npm test (10), npm run build, npm run build:pages and npm run e2e (14 across desktop and mobile Chromium). Browser coverage used mocked 100-person HR data and pending-owner responses plus a live local synthetic employee fixture. Privileged grants were tested separately at the API level. Next step after owner approval is SIT deployment and testing the signed-in role views with the hosted demo dataset.

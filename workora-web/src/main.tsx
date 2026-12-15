@@ -6,9 +6,7 @@ import { Router } from "./app/router";
 import "./assets/theme.css";
 import { WorkspaceLayout } from "./layouts/WorkspaceLayout";
 function Application() {
-	return ["/app/dashboard", "/app/workforce", "/app/services"].includes(
-		useLocation().pathname,
-	) ? (
+	return useLocation().pathname.startsWith("/app/") ? (
 		<main className="dashboard">
 			<Router />
 		</main>
