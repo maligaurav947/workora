@@ -1,6 +1,7 @@
+import { EmployeeList } from "./EmployeeList";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { Brand } from "../../components/Brand";
+import { useNavigate } from "react-router-dom";
+
 import { Action, Field, request } from "../administration/Controls";
 import { Attendance, Leave } from "./Time";
 import { Payroll } from "./Payroll";
@@ -100,6 +101,14 @@ function RecordForm({
 function Directory({ data, send }: Props) {
 	const e = data.employees.find((x) => x.id === data.employeeId);
 	const manage = data.rights.includes("employees.manage");
+	const [pane, pick] = useState("Profile");
+	const documents =
+		data.own || data.rights.includes("employees.documents.manage");
+	const sections = [
+		"Profile",
+		...(data.history.length ? ["History"] : []),
+		...(documents ? ["Documents"] : []),
+	];
 	return (
 		<>
 			<div>
@@ -110,15 +119,42 @@ function Directory({ data, send }: Props) {
 						<p>
 							{e.code} · Joined {e.joined} · {e.active ? "Active" : "Inactive"}
 						</p>
-						{manage && (
-							<details>
-								<summary>Edit profile</summary>
-								<RecordForm data={data} person={e} send={send} />
-							</details>
+						<nav aria-label="Profile sections">
+							{sections.map((name) => (
+								<button
+									type="button"
+									aria-pressed={pane === name}
+									key={name}
+									onClick={() => pick(name)}
+								>
+									{name}
+								</button>
+							))}
+						</nav>
+						{pane === "Profile" && (
+							<>
+								{data.history[0] && (
+									<p>
+										{[
+											data.history[0].department,
+											data.history[0].designation,
+											data.history[0].manager &&
+												`Reports to ${data.history[0].manager}`,
+										]
+											.filter(Boolean)
+											.join(" · ")}
+									</p>
+								)}
+								{manage && (
+									<details>
+										<summary>Edit profile</summary>
+										<RecordForm data={data} person={e} send={send} />
+									</details>
+								)}
+							</>
 						)}
-						{(data.own ||
-							data.rights.includes("employees.documents.manage")) && (
-							<details>
+						{pane === "Documents" && documents && (
+							<details open>
 								<summary>Employee documents</summary>
 								{!data.docs.length && <p>No active documents.</p>}
 								{data.docs.map((d) => (
@@ -153,24 +189,27 @@ function Directory({ data, send }: Props) {
 									))}
 							</details>
 						)}
-						{data.history.length > 0 && <h3>Employment history</h3>}
-						{data.history.map((row) => (
-							<div className="entry" key={row.effectiveUtc}>
-								<b>
-									{row.name} · {row.active ? "Active" : "Inactive"}
-								</b>
-								<p>
-									{[
-										row.department,
-										row.designation,
-										row.manager && `Reports to ${row.manager}`,
-									]
-										.filter(Boolean)
-										.join(" · ")}
-								</p>
-								{dateTime(row.effectiveUtc)}
-							</div>
-						))}
+						{pane === "History" && data.history.length > 0 && (
+							<h3>Employment history</h3>
+						)}
+						{pane === "History" &&
+							data.history.map((row) => (
+								<div className="entry" key={row.effectiveUtc}>
+									<b>
+										{row.name} · {row.active ? "Active" : "Inactive"}
+									</b>
+									<p>
+										{[
+											row.department,
+											row.designation,
+											row.manager && `Reports to ${row.manager}`,
+										]
+											.filter(Boolean)
+											.join(" · ")}
+									</p>
+									{dateTime(row.effectiveUtc)}
+								</div>
+							))}
 					</>
 				) : (
 					<p>
@@ -191,12 +230,13 @@ function Directory({ data, send }: Props) {
 }
 
 const tabs = ["Employees", "Attendance", "Leave", "Payroll"];
-export function Workforce({ company }: { company: string }) {
+export function Workforce({ company, tab }: { company: string; tab: number }) {
 	const [month, setMonth] = useState(() =>
 		new Date().toISOString().slice(0, 7),
 	);
 	const [id, select] = useState("");
-	const [tab, show] = useState(0);
+	const navigate = useNavigate();
+	const [loading, wait] = useState(true);
 	const [version, setVersion] = useState(0);
 	const [data, setData] = useState<State>();
 	const [error, fail] = useState("");
@@ -205,22 +245,41 @@ export function Workforce({ company }: { company: string }) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: version reloads after committed writes
 	useEffect(() => {
 		let current = true;
-		setData(undefined);
+		wait(true);
+
 		fail("");
 		const query = new URLSearchParams({ month: `${month}-01` });
 		if (id) query.set("employeeId", id);
 		request<State>(`workforce?${query}`)
 			.then((value) => {
-				if (current) setData(value);
+				if (current) {
+					setData(value);
+					wait(false);
+				}
 			})
 			.catch((e) => {
-				if (current) fail(e.message);
+				if (current) {
+					fail(e.message);
+					setData(undefined);
+					wait(false);
+				}
 			});
 		return () => {
 			current = false;
 		};
 	}, [month, id, version]);
 	const send: Send = async (action, values) => {
+		if (
+			["void", "archive", "advance"].includes(action) &&
+			!window.confirm(
+				action === "archive"
+					? "Archive this employee document?"
+					: action === "void"
+						? "Void this payroll draft?"
+						: "Advance this payslip to the next stage?",
+			)
+		)
+			return;
 		const body = JSON.stringify({ employeeId: data?.employeeId, ...values });
 		const fingerprint =
 			action +
@@ -258,101 +317,121 @@ export function Workforce({ company }: { company: string }) {
 		notify("Changes saved.");
 		setVersion((x) => x + 1);
 	};
+	const target = useRef<HTMLDivElement>(null);
+	const jump = useRef(false);
+	useEffect(() => {
+		if (data && jump.current) {
+			target.current?.focus();
+			target.current?.scrollIntoView({ block: "start" });
+			jump.current = false;
+		}
+	}, [data]);
 	const View = [Directory, Attendance, Leave, Payroll][tab];
 	return (
-		<>
-			<header>
-				<Brand />
-				<Link to="/app/dashboard">← Dashboard</Link>
-			</header>
-			<div className="overview workforce">
-				<div className="titlebar">
-					<div>
-						<p>{company}</p>
-						<h1>Workforce</h1>
-					</div>
-					<label>
-						Work month
-						<input
-							type="month"
-							value={month}
-							onChange={(e) => {
-								if (e.target.value) {
-									setMonth(e.target.value);
-									notify("");
+		<div className="overview workforce">
+			<div className="titlebar">
+				<div>
+					<p>{company}</p>
+					<h1>{tabs[tab]}</h1>
+				</div>
+				<label>
+					Work month
+					<input
+						type="month"
+						value={month}
+						onChange={(e) => {
+							if (e.target.value) {
+								setMonth(e.target.value);
+								notify("");
+							}
+						}}
+					/>
+				</label>
+			</div>
+			<nav aria-label="Workforce modules">
+				{tabs.map((t, i) => (
+					<button
+						type="button"
+						key={t}
+						aria-pressed={tab === i}
+						onClick={() => {
+							navigate(`/app/${t.toLowerCase()}`);
+							notify("");
+						}}
+					>
+						{t}
+					</button>
+				))}
+			</nav>
+			{error ? (
+				<section>
+					<p role="alert">{error}</p>
+					<button
+						type="button"
+						onClick={() => {
+							select("");
+							setVersion((x) => x + 1);
+						}}
+					>
+						Refresh
+					</button>
+				</section>
+			) : !data ? (
+				<p role="status">Loading workforce…</p>
+			) : (
+				<>
+					{tab === 0 && data.rights.includes("employees.manage") && (
+						<EmployeeList
+							data={data}
+							open={(employee) => {
+								notify("");
+								if (employee === data.employeeId) {
+									target.current?.focus();
+									target.current?.scrollIntoView({ block: "start" });
+								} else {
+									jump.current = true;
+									select(employee);
 								}
 							}}
 						/>
-					</label>
-				</div>
-				<nav aria-label="Workforce modules">
-					{tabs.map((t, i) => (
-						<button
-							type="button"
-							key={t}
-							aria-pressed={tab === i}
-							onClick={() => {
-								show(i);
-								notify("");
-							}}
-						>
-							{t}
-						</button>
-					))}
-				</nav>
-				{error ? (
-					<section>
-						<p role="alert">{error}</p>
-						<button
-							type="button"
-							onClick={() => {
-								select("");
-								setVersion((x) => x + 1);
-							}}
-						>
-							Refresh
-						</button>
-					</section>
-				) : !data ? (
-					<p role="status">Loading workforce…</p>
-				) : (
-					<>
-						{data.employees.length > 0 && (
-							<label className="picker">
-								Employee
-								<select
-									value={data.employeeId ?? ""}
-									onChange={(e) => {
-										select(e.target.value);
-										notify("");
-									}}
-								>
-									{data.employees.map((e) => (
-										<option key={e.id} value={e.id}>
-											{e.name} · {e.code.slice(-5)}
-										</option>
-									))}
-								</select>
-							</label>
+					)}
+					{tab !== 0 && data.employees.length > 0 && (
+						<label className="picker">
+							Employee
+							<select
+								value={data.employeeId ?? ""}
+								onChange={(e) => {
+									select(e.target.value);
+									notify("");
+								}}
+							>
+								{data.employees.map((e) => (
+									<option key={e.id} value={e.id}>
+										{e.name} · {e.code.slice(-5)}
+									</option>
+								))}
+							</select>
+						</label>
+					)}
+					{message && <p role="status">{message}</p>}
+					<div ref={target} tabIndex={-1} className="workgrid">
+						{loading ? (
+							<p role="status">Loading profile…</p>
+						) : tab !== 0 && !data.employeeId ? (
+							<div>
+								<p>Select an employee profile first.</p>
+							</div>
+						) : (
+							<View
+								key={data.employeeId}
+								data={data}
+								send={send}
+								month={month}
+							/>
 						)}
-						{message && <p role="status">{message}</p>}
-						<div className="workgrid">
-							{tab !== 0 && !data.employeeId ? (
-								<div>
-									<p>Select an employee profile first.</p>
-								</div>
-							) : (
-								<View
-									key={data.employeeId}
-									data={data}
-									send={send}
-									month={month}
-								/>
-							)}
-						</div>
-					</>
-				)}
-			</div>
-		</>
+					</div>
+				</>
+			)}
+		</div>
 	);
 }

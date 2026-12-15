@@ -44,7 +44,36 @@ function today() {
 		.slice(0, 10);
 }
 
-export function Overview({ refreshing }: { refreshing: boolean }) {
+function Bars({
+	title,
+	values,
+}: {
+	title: string;
+	values: Record<string, number>;
+}) {
+	const max = Math.max(1, ...Object.values(values));
+	return (
+		<figure>
+			<figcaption>{title}</figcaption>
+			{Object.entries(values)
+				.sort((a, b) => b[1] - a[1])
+				.map(([label, value]) => (
+					<div className="bar" key={label}>
+						<div>{label}</div>
+						<meter aria-label={label} min={0} max={max} value={value} />
+						<b>{value}</b>
+					</div>
+				))}
+		</figure>
+	);
+}
+export function Overview({
+	refreshing,
+	mode = "dashboard",
+}: {
+	refreshing: boolean;
+	mode?: "dashboard" | "reports" | "documents";
+}) {
 	const [day, select] = useState(today);
 	const [revision, reload] = useState(0);
 	const [data, set] = useState<Report>();
@@ -130,45 +159,61 @@ export function Overview({ refreshing }: { refreshing: boolean }) {
 	}
 	return (
 		<section className="insights" aria-label="Workforce overview">
-			<div className="panel-title">
-				<h2>Workforce overview</h2>
-				<label>
-					Work date{" "}
-					<input
-						type="date"
-						min="1900-01-01"
-						max="9900-12-31"
-						value={day}
-						onChange={(e) => select(e.target.value)}
-					/>
-				</label>
-			</div>
+			{mode !== "documents" && (
+				<div className="panel-title">
+					<h2>Workforce overview</h2>
+					<label>
+						Work date{" "}
+						<input
+							type="date"
+							min="1900-01-01"
+							max="9900-12-31"
+							value={day}
+							onChange={(e) => select(e.target.value)}
+						/>
+					</label>
+				</div>
+			)}
 			{error ? (
 				<p role="alert">{error}</p>
 			) : !data ? (
 				<p role="status">{day ? "Loading overview…" : "Choose a date."}</p>
 			) : (
 				<>
-					{!!Object.keys(data.metrics).length && (
+					{mode === "reports" && !Object.keys(data.metrics).length && (
+						<p>
+							Workforce reports require a reporting role. Your own request
+							report is available in Requests.
+						</p>
+					)}
+					{mode !== "documents" && !!Object.keys(data.metrics).length && (
 						<>
 							<div className="figures">
 								{Object.entries(data.metrics).map(([label, value]) => (
 									<div key={label}>
 										{label}
-										<strong>{value}</strong>
+										<strong>{value.toLocaleString()}</strong>
 									</div>
 								))}
 							</div>
-							{!!Object.keys(data.departments).length && (
-								<details>
-									<summary>Current department headcount</summary>
-									{Object.entries(data.departments).map(([label, value]) => (
-										<p key={label}>
-											{label} · {value}
-										</p>
-									))}
-								</details>
-							)}
+							<div className="charts">
+								{data.metrics["Present on date"] !== undefined && (
+									<Bars
+										title="Attendance on selected date"
+										values={{
+											Present: data.metrics["Present on date"],
+											Absent: data.metrics["Absent on date"],
+											"Late arrivals": data.metrics["Late arrivals on date"],
+										}}
+									/>
+								)}
+								{!!Object.keys(data.departments).length && (
+									<Bars
+										title="Headcount by department"
+										values={data.departments}
+									/>
+								)}
+							</div>
 							{data.canExport && (
 								<Action
 									label="Download summary CSV"
@@ -190,42 +235,52 @@ export function Overview({ refreshing }: { refreshing: boolean }) {
 							)}
 						</>
 					)}
-					<h3>Upcoming holidays</h3>
-					{data.holidays.length ? (
-						data.holidays.map((h) => (
-							<p key={h.day}>
-								{h.day} · {h.name}
-							</p>
-						))
-					) : (
-						<p>No holidays scheduled from this date.</p>
+					{mode === "dashboard" && (
+						<>
+							<h3>Upcoming holidays</h3>
+							{data.holidays.length ? (
+								data.holidays.map((h) => (
+									<p key={h.day}>
+										{h.day} · {h.name}
+									</p>
+								))
+							) : (
+								<p>No holidays scheduled from this date.</p>
+							)}
+						</>
 					)}
-					<h3>Policies and notices</h3>
-					{data.editor && editor()}
-					{!data.publications.length && <p>No publications yet.</p>}
-					{data.publications.map((p) => (
-						<details key={p.id}>
-							<summary>
-								{p.title} · {p.kind} v{p.revision}{" "}
-								{p.kind === "Policy" &&
-									(p.read ? "· Acknowledged" : "· Please review")}
-							</summary>
-							<time>{p.publishedUtc.slice(0, 10)}</time>
-							<p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
-							{p.kind === "Policy" && !p.read && (
-								<Action
-									label="Acknowledge this version"
-									save={() => save("acknowledge", { id: p.id })}
-								/>
-							)}
-							{data.editor && (
-								<>
-									{p.kind === "Policy" && <p>Acknowledgments · {p.readers}</p>}
-									{editor(p)}
-								</>
-							)}
-						</details>
-					))}
+					{mode !== "reports" && (
+						<>
+							<h3>Policies and notices</h3>
+							{data.editor && editor()}
+							{!data.publications.length && <p>No publications yet.</p>}
+							{data.publications.map((p) => (
+								<details key={p.id}>
+									<summary>
+										{p.title} · {p.kind} v{p.revision}{" "}
+										{p.kind === "Policy" &&
+											(p.read ? "· Acknowledged" : "· Please review")}
+									</summary>
+									<time>{p.publishedUtc.slice(0, 10)}</time>
+									<p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
+									{p.kind === "Policy" && !p.read && (
+										<Action
+											label="Acknowledge this version"
+											save={() => save("acknowledge", { id: p.id })}
+										/>
+									)}
+									{data.editor && (
+										<>
+											{p.kind === "Policy" && (
+												<p>Acknowledgments · {p.readers}</p>
+											)}
+											{editor(p)}
+										</>
+									)}
+								</details>
+							))}
+						</>
+					)}
 				</>
 			)}
 		</section>

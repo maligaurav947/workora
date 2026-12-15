@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../services/baseApi";
-import { Brand } from "../../components/Brand";
+
 import { request } from "../administration/Controls";
 import "./services.css";
 
@@ -39,7 +39,11 @@ const services = api.injectEndpoints({
 function when(value: string) {
 	return new Date(value).toLocaleString();
 }
-export function EmployeeServices() {
+export function EmployeeServices({
+	notificationsOnly = false,
+}: {
+	notificationsOnly?: boolean;
+}) {
 	const [range, setRange] = useState("");
 	const {
 		currentData: data,
@@ -51,6 +55,13 @@ export function EmployeeServices() {
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
 	async function act(path: string, success: string, body?: unknown) {
+		if (
+			(path.endsWith("/approve") ||
+				path.endsWith("/reject") ||
+				path === "request-settings") &&
+			!window.confirm("Confirm this request decision or approval rule change?")
+		)
+			return;
 		setBusy(true);
 		setMessage("");
 		try {
@@ -66,243 +77,252 @@ export function EmployeeServices() {
 		}
 	}
 	const total = data?.report.reduce((sum, x) => sum + x.count, 0) ?? 0;
-	return (
-		<>
-			<header>
-				<Brand />
-				<Link to="/app/dashboard">← Dashboard</Link>
-			</header>
+	const notifications = data && (
+		<section>
+			<h2>Notifications</h2>
+			{!data.notifications.length && <p>No unread updates.</p>}
+			<ul>
+				{data.notifications.map((row) => (
+					<li key={row.id}>
+						<b>{row.status}</b> · {when(row.decidedUtc)}
+						<p>{row.details}</p>
+						<button
+							type="button"
+							disabled={busy}
+							onClick={() =>
+								act(`notifications/${row.id}/read`, "Marked as read.")
+							}
+						>
+							Mark as read
+						</button>
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+	if (notificationsOnly)
+		return (
 			<div className="overview services">
-				<div className="panel-title">
-					<h1>Employee self-service</h1>
-					<button
-						type="button"
-						disabled={busy || isFetching}
-						onClick={() => refetch()}
-					>
-						Refresh
-					</button>
-				</div>
-				<div role="status">{busy ? "Saving…" : message}</div>
+				<Link to="/app/dashboard">← Dashboard</Link>
+				<h1>Notification center</h1>
 				{error ? (
-					<p role="alert">
-						{"status" in error && error.status === 403
-							? "Access denied."
-							: "Could not load requests. Refresh or sign in again."}
-					</p>
-				) : !data ? (
-					<p role="status">Loading requests…</p>
+					<p role="alert">Unable to load notifications.</p>
 				) : (
-					<>
-						{data.settings && (
+					(notifications ?? <p role="status">Loading updates…</p>)
+				)}
+				<p role="status">{message}</p>
+			</div>
+		);
+	return (
+		<div className="overview services">
+			<div className="panel-title">
+				<div>
+					<Link to="/app/dashboard">← Dashboard</Link>
+					<h1>Employee self-service</h1>
+				</div>
+				<button
+					type="button"
+					disabled={busy || isFetching}
+					onClick={() => refetch()}
+				>
+					Refresh
+				</button>
+			</div>
+			<div role="status">{busy ? "Saving…" : message}</div>
+			{error ? (
+				<p role="alert">
+					{"status" in error && error.status === 403
+						? "Access denied."
+						: "Could not load requests. Refresh or sign in again."}
+				</p>
+			) : !data ? (
+				<p role="status">Loading requests…</p>
+			) : (
+				<>
+					{data.settings && (
+						<section>
+							<h2>Request approval settings</h2>
+							<p>
+								New general requests require{" "}
+								{data.settings.dualReview
+									? "two distinct reviewers"
+									: "one reviewer"}
+								. Existing requests keep their original rule. Ensure enough
+								authorized reviewers are available before changing this setting.
+							</p>
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() =>
+									act(
+										"request-settings",
+										"Approval rule updated for new requests.",
+										{
+											revision: data.settings?.revision,
+											dualReview: !data.settings?.dualReview,
+										},
+									)
+								}
+							>
+								{data.settings.dualReview
+									? "Require one reviewer"
+									: "Require two reviewers"}
+							</button>
+						</section>
+					)}
+					<div className="panels">
+						<div>
 							<section>
-								<h2>Request approval settings</h2>
-								<p>
-									New general requests require{" "}
-									{data.settings.dualReview
-										? "two distinct reviewers"
-										: "one reviewer"}
-									. Existing requests keep their original rule. Ensure enough
-									authorized reviewers are available before changing this
-									setting.
-								</p>
-								<button
-									type="button"
-									disabled={busy}
-									onClick={() =>
-										act(
-											"request-settings",
-											"Approval rule updated for new requests.",
-											{
-												revision: data.settings?.revision,
-												dualReview: !data.settings?.dualReview,
-											},
-										)
-									}
+								<h2>New request</h2>
+								<form
+									onSubmit={(e) => {
+										e.preventDefault();
+										void act("requests", "Request submitted.");
+									}}
 								>
-									{data.settings.dualReview
-										? "Require one reviewer"
-										: "Require two reviewers"}
-								</button>
-							</section>
-						)}
-						<div className="panels">
-							<div>
-								<section>
-									<h2>New request</h2>
-									<form
-										onSubmit={(e) => {
-											e.preventDefault();
-											void act("requests", "Request submitted.");
-										}}
+									<label htmlFor="details">What do you need?</label>
+									<textarea
+										id="details"
+										rows={3}
+										required
+										maxLength={500}
+										disabled={busy}
+										value={draft.details}
+										onChange={(e) =>
+											setDraft({
+												id: crypto.randomUUID(),
+												details: e.target.value,
+											})
+										}
+										placeholder="For example, an employment confirmation letter"
+									/>
+									<p>
+										Company reviewers can read this request. Leave out
+										confidential information.
+									</p>
+									<button
+										type="submit"
+										disabled={busy || !draft.details.trim()}
 									>
-										<label htmlFor="details">What do you need?</label>
-										<textarea
-											id="details"
-											rows={3}
-											required
-											maxLength={500}
-											disabled={busy}
-											value={draft.details}
-											onChange={(e) =>
-												setDraft({
-													id: crypto.randomUUID(),
-													details: e.target.value,
-												})
-											}
-											placeholder="For example, an employment confirmation letter"
-										/>
-										<p>
-											Company reviewers can read this request. Leave out
-											confidential information.
-										</p>
-										<button
-											type="submit"
-											disabled={busy || !draft.details.trim()}
-										>
-											Submit request
-										</button>
-									</form>
-								</section>
-								{data.inbox && (
-									<section>
-										<h2>Review queue</h2>
-										{!data.inbox.length && <p>No requests awaiting review.</p>}
-										<ul>
-											{data.inbox.map((row) => (
-												<li key={row.id}>
-													<b>{row.requester}</b> · {when(row.submittedUtc)}
-													<p>{row.details}</p>
-													<button
-														type="button"
-														disabled={busy}
-														onClick={() =>
-															act(
-																`requests/${row.id}/approve`,
-																row.firstStep
-																	? "First approval recorded. Another reviewer must decide."
-																	: "Request approved.",
-															)
-														}
-													>
-														Approve
-													</button>
-													<button
-														type="button"
-														disabled={busy}
-														onClick={() =>
-															act(
-																`requests/${row.id}/reject`,
-																"Request rejected.",
-															)
-														}
-													>
-														Reject
-													</button>
-												</li>
-											))}
-										</ul>
-									</section>
-								)}
+										Submit request
+									</button>
+								</form>
+							</section>
+							{data.inbox && (
 								<section>
-									<h2>My latest requests</h2>
-									{!data.requests.length && <p>No requests submitted yet.</p>}
+									<h2>Review queue</h2>
+									{!data.inbox.length && <p>No requests awaiting review.</p>}
 									<ul>
-										{data.requests.map((row) => (
+										{data.inbox.map((row) => (
 											<li key={row.id}>
-												<b>{row.status}</b> · {when(row.submittedUtc)}
-												<p>{row.details}</p>
-											</li>
-										))}
-									</ul>
-								</section>
-							</div>
-							<div>
-								<section>
-									<h2>Notifications</h2>
-									{!data.notifications.length && <p>No unread updates.</p>}
-									<ul>
-										{data.notifications.map((row) => (
-											<li key={row.id}>
-												<b>{row.status}</b> · {when(row.decidedUtc)}
+												<b>{row.requester}</b> · {when(row.submittedUtc)}
 												<p>{row.details}</p>
 												<button
 													type="button"
 													disabled={busy}
 													onClick={() =>
 														act(
-															`notifications/${row.id}/read`,
-															"Marked as read.",
+															`requests/${row.id}/approve`,
+															row.firstStep
+																? "First approval recorded. Another reviewer must decide."
+																: "Request approved.",
 														)
 													}
 												>
-													Mark as read
+													Approve
+												</button>
+												<button
+													type="button"
+													disabled={busy}
+													onClick={() =>
+														act(
+															`requests/${row.id}/reject`,
+															"Request rejected.",
+														)
+													}
+												>
+													Reject
 												</button>
 											</li>
 										))}
 									</ul>
 								</section>
-								<section>
-									<h2>{data.company ? "Company" : "My"} request report</h2>
-									<p>Submission dates in UTC · up to 366 days</p>
-									<form
-										onSubmit={(e) => {
-											e.preventDefault();
-											const f = new FormData(e.currentTarget);
-											const from = String(f.get("from")),
-												to = String(f.get("to"));
-											if (
-												from > to ||
-												Date.parse(to) - Date.parse(from) > 365 * 86400000
-											) {
-												setMessage("Choose a valid range of up to 366 days.");
-												return;
-											}
-											setMessage("");
-											setRange(`?from=${from}&to=${to}`);
-										}}
-									>
-										<label>
-											From
-											<input
-												type="date"
-												name="from"
-												required
-												defaultValue={data.from}
-											/>
-										</label>
-										<label>
-											Through
-											<input
-												type="date"
-												name="to"
-												required
-												defaultValue={data.to}
-											/>
-										</label>
-										<button type="submit">Apply dates</button>
-									</form>
-									<h3>Total requests · {total}</h3>
-									{["Pending", "Approved", "Rejected"].map((status) => {
-										const count =
-											data.report.find((x) => x.status === status)?.count ?? 0;
-										return (
-											<div key={status}>
-												{status} · {count}
-												<progress
-													aria-label={status}
-													value={count}
-													max={total || 1}
-												/>
-											</div>
-										);
-									})}
-								</section>
-							</div>
+							)}
+							<section>
+								<h2>My latest requests</h2>
+								{!data.requests.length && <p>No requests submitted yet.</p>}
+								<ul>
+									{data.requests.map((row) => (
+										<li key={row.id}>
+											<b>{row.status}</b> · {when(row.submittedUtc)}
+											<p>{row.details}</p>
+										</li>
+									))}
+								</ul>
+							</section>
 						</div>
-					</>
-				)}
-			</div>
-		</>
+						<div>
+							{notifications}
+							<section>
+								<h2>{data.company ? "Company" : "My"} request report</h2>
+								<p>Submission dates in UTC · up to 366 days</p>
+								<form
+									onSubmit={(e) => {
+										e.preventDefault();
+										const f = new FormData(e.currentTarget);
+										const from = String(f.get("from")),
+											to = String(f.get("to"));
+										if (
+											from > to ||
+											Date.parse(to) - Date.parse(from) > 365 * 86400000
+										) {
+											setMessage("Choose a valid range of up to 366 days.");
+											return;
+										}
+										setMessage("");
+										setRange(`?from=${from}&to=${to}`);
+									}}
+								>
+									<label>
+										From
+										<input
+											type="date"
+											name="from"
+											required
+											defaultValue={data.from}
+										/>
+									</label>
+									<label>
+										Through
+										<input
+											type="date"
+											name="to"
+											required
+											defaultValue={data.to}
+										/>
+									</label>
+									<button type="submit">Apply dates</button>
+								</form>
+								<h3>Total requests · {total}</h3>
+								{["Pending", "Approved", "Rejected"].map((status) => {
+									const count =
+										data.report.find((x) => x.status === status)?.count ?? 0;
+									return (
+										<div key={status}>
+											{status} · {count}
+											<progress
+												aria-label={status}
+												value={count}
+												max={total || 1}
+											/>
+										</div>
+									);
+								})}
+							</section>
+						</div>
+					</div>
+				</>
+			)}
+		</div>
 	);
 }

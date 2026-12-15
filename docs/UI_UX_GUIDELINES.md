@@ -34,3 +34,7 @@ Employee profile tabs: personal, contact, employment, reporting, emergency conta
 
 ## Reusable components
 DataTable, PageHeader, EmployeeSelector, DepartmentSelector, StatusBadge, ApprovalTimeline, FileUploader, PermissionGuard, ConfirmDialog, FilterPanel, DateRangePicker, FormField, EmptyState, ErrorState, SkeletonLoader, accessible modal/drawer, toast, pagination, charts and calendar. Every screen handles loading, empty, error, success, denied, offline/network failure and stale/concurrent update. Forms use RHF/Zod plus authoritative server validation; map field errors, preserve safe input, prevent accidental duplicate submits. Confirm destructive or irreversible actions; never claim success until server confirms. Test responsive layouts and keyboard interactions with Playwright.
+
+### WK-FE-017 · Workspace navigation
+
+The signed-in shell uses a 256px sidebar with a 72px collapsed option. At 920px and below a modal navigation menu replaces the rail. Theme choice follows the system unless light or dark is selected. Only the theme preference is persisted by the shell. Employee filtering and paging run in memory on the authorized directory response. No employee record or search term is stored in the URL. Verify search by ID, department and active status, paging, tab switching, direct reload, keyboard dismissal, theme persistence and permission-specific links before promotion.

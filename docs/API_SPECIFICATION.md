@@ -345,3 +345,9 @@ All paths below use the authenticated v1 API and the current session's company. 
 - Workforce shift commands accept units for 1–12 weekly occurrences at fixed UTC intervals. Missing or zero units retains the existing single shift behavior. Conflicts abort the batch. Split schedules across daylight-saving changes when necessary.
 - Payroll run adjustments optionally include rates keyed by pf, esic, pt or tds. Each value contains basis and percent. A nonzero fixed amount conflicts with a rate for the same item. Each result rounds to cents, midpoint away from zero. Frozen evidence includes bases and rates. The read response groups visible payroll by currency and status for arithmetic checks. This simulation does not determine eligibility, thresholds or legally applicable rates.
 - GET /api/v1/employee-services includes settings for requests.configure holders. POST /api/v1/request-settings accepts revision and dualReview. A stale revision returns 409. Two-review requests stay pending after the first approval. A different eligible reviewer must decide. Rejection is terminal. A requester cannot review their own request.
+
+### WK-FE-017 · Signed-in portal
+
+GET /api/v1/dashboard/summary now includes rights (effective permission names for this membership) and setupRequired (true when an owner or member with assigned grants lacks verified email or MFA). The response uses private, no-store caching. Navigation uses these fields for display only. Each protected operation continues to authorize independently. No database changes.
+
+Authenticated pages under /app include dashboard, employees, attendance, leave, payroll, documents, reports, services, notifications, settings and profile. The existing workforce URL opens Employees. Direct navigation still requires a valid session. Company documents are published policies and notices. Private employee documents remain under the authorized employee profile.

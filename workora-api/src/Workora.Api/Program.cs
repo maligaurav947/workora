@@ -193,6 +193,8 @@ app.MapFallbackToFile("/auth/login", "index.html");
 app.MapFallbackToFile("/app/profile", "index.html");
 app.MapFallbackToFile("/app/dashboard", "index.html");
 app.MapFallbackToFile("/app/services", "index.html");
+foreach (var page in new[] { "employees", "attendance", "leave", "payroll", "documents", "reports", "notifications", "settings" })
+    app.MapFallbackToFile($"/app/{page}", "index.html");
 app.Run();
 
 

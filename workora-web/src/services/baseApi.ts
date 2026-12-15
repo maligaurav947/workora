@@ -1,5 +1,7 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 export type Summary = {
+	rights?: string[];
+	setupRequired?: boolean;
 	company: string;
 	workspace: string;
 	signedInAt: string | null;

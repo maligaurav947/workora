@@ -13,11 +13,12 @@ internal sealed partial class Administration(PlatformDb db, IHttpContextAccessor
     private IQueryable<Membership> Members() => db.Set<Membership>().IgnoreQueryFilters().Where(x => x.TenantId == Scope.TenantId && x.CompanyId == Scope.CompanyId);
     private bool MayRegister => Secure && config.GetSection("Provisioning:Accounts").Get<string[]>()?.Contains(Actor.Email, StringComparer.OrdinalIgnoreCase) == true;
     private bool Secure => Actor.EmailConfirmed && Actor.TwoFactorEnabled;
-    internal async Task<string[]> Rights()
+    internal async Task<string[]> Rights() => (await NavigationAccess()).Rights;
+    internal async Task<(string[] Rights, bool SetupRequired)> NavigationAccess()
     {
         var self = await db.Set<Membership>().SingleAsync(x => x.TenantId == Scope.TenantId && x.CompanyId == Scope.CompanyId && x.UserId == Actor.Id && x.Active);
         var role = await Rows<AccessRole>().SingleOrDefaultAsync(x => x.Id == self.RoleId);
-        return Permissions.Resolve(Secure, self.Owner, role?.Grants);
+        return (Permissions.Resolve(Secure, self.Owner, role?.Grants), !Secure && (self.Owner || !string.IsNullOrWhiteSpace(role?.Grants)));
     }
     private async Task<bool> Can(string grant) => (await Rights()).Contains(grant);
     private async Task<IResult> Save(string action, Guid target)

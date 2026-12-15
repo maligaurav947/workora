@@ -1,3 +1,6 @@
+import { Portal } from "../layouts/Portal";
+import { Overview } from "../features/dashboard/Overview";
+import { useNavigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { EmployeeServices } from "../features/services/EmployeeServices";
 import { Panel } from "../features/administration/Panel";
@@ -16,6 +19,7 @@ const Workforce = lazy(() =>
 	})),
 );
 export function Router() {
+	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const { data, error, isFetching, refetch } = api.useSummaryQuery(undefined, {
 		pollingInterval: pathname.startsWith("/app/") ? 60000 : 0,
@@ -42,19 +46,58 @@ export function Router() {
 		);
 	const active = data && !error;
 	const path = active ? "/app/dashboard" : "/auth/login";
-	return (
+	const routes = (
 		<Routes>
 			{active && <Route path="/app/services" element={<EmployeeServices />} />}
 			{active && (
 				<Route
-					path="/app/workforce"
+					path="/app/notifications"
+					element={<EmployeeServices notificationsOnly />}
+				/>
+			)}
+			{active && (
+				<Route
+					path="/app/settings"
 					element={
-						<Suspense fallback={<p role="status">Loading workforce…</p>}>
-							<Workforce company={data.company} />
-						</Suspense>
+						<div className="overview">
+							<Panel
+								back={() => navigate("/app/dashboard")}
+								exit={(message) => {
+									setNotice(message);
+									dispatch(api.util.resetApiState());
+								}}
+							/>
+						</div>
 					}
 				/>
 			)}
+			{active &&
+				(["reports", "documents"] as const).map((mode) => (
+					<Route
+						key={mode}
+						path={`/app/${mode}`}
+						element={
+							<div className="overview">
+								<h1>{mode === "reports" ? "Reports" : "Documents"}</h1>
+								<Overview key={mode} mode={mode} refreshing={isFetching} />
+							</div>
+						}
+					/>
+				))}
+			{active &&
+				["employees", "attendance", "leave", "payroll", "workforce"].map(
+					(page, i) => (
+						<Route
+							key={page}
+							path={`/app/${page}`}
+							element={
+								<Suspense fallback={<p role="status">Loading workforce…</p>}>
+									<Workforce company={data.company} tab={i % 4} />
+								</Suspense>
+							}
+						/>
+					),
+				)}
 			{active && (
 				<Route
 					path="/app/dashboard"
@@ -159,4 +202,5 @@ export function Router() {
 			<Route path="*" element={<Navigate replace to={path} />} />
 		</Routes>
 	);
+	return active ? <Portal summary={data}>{routes}</Portal> : routes;
 }

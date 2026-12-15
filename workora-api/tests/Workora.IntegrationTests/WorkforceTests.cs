@@ -40,7 +40,7 @@ public sealed class WorkforceTests
         var tenant = Guid.NewGuid(); var company = Guid.NewGuid();
         void Seed(Guid tid, Guid cid, string slug) => db.AddRange(new Tenant { Id = tid, Slug = slug, Active = true }, new Company { Id = cid, TenantId = tid, LegalName = "Synthetic" });
         Seed(tenant, company, tag); await db.SaveChangesAsync();
-        async Task<HttpClient> Client(string name, string grants, bool other = false)
+        async Task<HttpClient> Client(string name, string grants, bool other = false, bool owner = false)
         {
             var t = other ? Guid.NewGuid() : tenant; var c = other ? Guid.NewGuid() : company; var slug = other ? tag + "other" : tag;
             if (other) Seed(t, c, slug);
@@ -48,7 +48,7 @@ public sealed class WorkforceTests
             Assert.True((await users.CreateAsync(user)).Succeeded);
             var role = new AccessRole { TenantId = t, CompanyId = c, Name = name, Grants = grants };
             var session = new Session { TenantId = t, CompanyId = c, UserId = user.Id, Stamp = user.SecurityStamp! };
-            db.AddRange(role, session, new Membership { TenantId = t, CompanyId = c, UserId = user.Id, Active = true, RoleId = role.Id });
+            db.AddRange(role, session, new Membership { TenantId = t, CompanyId = c, UserId = user.Id, Active = true, Owner = owner, RoleId = role.Id });
             await db.SaveChangesAsync();
             var principal = await sp.GetRequiredService<SignInManager<Account>>().CreateUserPrincipalAsync(user);
             ((ClaimsIdentity)principal.Identity!).AddClaims([new("workspace", slug), new("sid", session.Id.ToString()), new("tenant", t.ToString()), new("company", c.ToString())]);
@@ -210,6 +210,20 @@ public sealed class WorkforceTests
         async Task<JsonElement> Summary(HttpClient client) => await client.GetFromJsonAsync<JsonElement>("overview?day=2025-05-01");
         Assert.Equal(403, (int)(await employee.GetAsync("overview?day=2025-05-01&export=true")).StatusCode);
         Assert.Equal(200, (int)(await manager.GetAsync("overview?day=2025-05-01&export=true")).StatusCode);
+        var managerView = await manager.GetFromJsonAsync<JsonElement>("/api/v1/dashboard/summary");
+        Assert.Contains("employees.manage", managerView.GetProperty("rights").EnumerateArray().Select(x => x.GetString()));
+        Assert.False(managerView.GetProperty("setupRequired").GetBoolean());
+        var memberView = await employee.GetFromJsonAsync<JsonElement>("/api/v1/dashboard/summary");
+        Assert.Empty(memberView.GetProperty("rights").EnumerateArray());
+        Assert.False(memberView.GetProperty("setupRequired").GetBoolean());
+        using var pendingOwner = await Client("pendingOwner", "", owner: true);
+        var locked = await pendingOwner.GetFromJsonAsync<JsonElement>("/api/v1/dashboard/summary");
+        Assert.True(locked.GetProperty("setupRequired").GetBoolean());
+        Assert.Empty(locked.GetProperty("rights").EnumerateArray());
+        using var owner = await Client("verifiedOwner", "employees.manage", owner: true);
+        var ownerView = await owner.GetFromJsonAsync<JsonElement>("/api/v1/dashboard/summary");
+        Assert.Contains("users.manage", ownerView.GetProperty("rights").EnumerateArray().Select(x => x.GetString()));
+        Assert.DoesNotContain("payroll.prepare", ownerView.GetProperty("rights").EnumerateArray().Select(x => x.GetString()));
         var dashboard = (await Summary(manager)).GetProperty("metrics");
         Assert.Equal(1, dashboard.GetProperty("Active employees now").GetInt32());
         Assert.Equal(1, dashboard.GetProperty("Present on date").GetInt32());
