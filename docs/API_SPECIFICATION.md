@@ -360,3 +360,9 @@ Under `/api/v1/workforce`, use the existing session, workspace and request prote
 - POST `uploads/{employeeId}` requires employees.documents.manage and a raw application/pdf body with Content-Length up to 5 MiB. A 202 response with objectId confirms quarantine only.
 - GET `letters/{employeeId}` returns an employment letter draft for authorized HR staff reviewing another employee. GET `summary.xlsx?day=YYYY-MM-DD` exports an authorized aggregate workbook. Both operations are audited.
 - Leave types can permit minutes of leave at the start of a shift. Post monthly accruals and expiries explicitly. Payroll remains a simulation.
+
+### WK-FE-020 · Internal hiring requisitions
+
+POST `/api/v1/requests` with a new UUID id, details (business justification), jobTitle (1–120 trimmed characters) and headcount (positive integer). Both hiring fields are required together. Omit both for a general request. Identical retries return 204 and conflicting reuse returns 409. The company permission recruitment.request permits hiring submissions.
+
+GET `/api/v1/employee-services` returns canRequestHiring and distinguishes requisitions in requests, inbox and notifications. Only recruitment.review allows reviewing hiring requests via the existing approve and reject routes. The company review rule is captured at submission. A requester cannot decide their own request and dual approval requires distinct reviewers. Approval creates no public listing.

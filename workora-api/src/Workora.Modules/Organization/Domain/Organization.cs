@@ -70,6 +70,8 @@ public sealed class Session : CompanyRow
 
 public sealed class ServiceRequest : CompanyRow
 {
+    [MaxLength(120)] public string? JobTitle { get; init; }
+    public int? Headcount { get; init; }
     public Guid Requester { get; init; }
     [MaxLength(500)] public required string Details { get; init; }
     public DateTime SubmittedUtc { get; init; } = DateTime.UtcNow;

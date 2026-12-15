@@ -8,15 +8,20 @@ import "./services.css";
 type Row = {
 	id: string;
 	details: string;
+	jobTitle?: string | null;
+	headcount?: number | null;
 	status: string;
 	submittedUtc: string;
 };
 type Overview = {
+	canRequestHiring: boolean;
 	settings: { revision: number; dualReview: boolean } | null;
 	requests: Row[];
 	notifications: {
 		id: string;
 		details: string;
+		jobTitle?: string | null;
+		headcount?: number | null;
 		status: string;
 		decidedUtc: string;
 	}[];
@@ -51,7 +56,13 @@ export function EmployeeServices({
 		error,
 		refetch,
 	} = services.useEmployeeServicesQuery(range, { pollingInterval: 30000 });
-	const [draft, setDraft] = useState({ id: crypto.randomUUID(), details: "" });
+	const [hiring, setHiring] = useState(false);
+	const [draft, setDraft] = useState({
+		id: crypto.randomUUID(),
+		details: "",
+		jobTitle: "",
+		headcount: "1",
+	});
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
 	async function act(path: string, success: string, body?: unknown) {
@@ -65,9 +76,21 @@ export function EmployeeServices({
 		setBusy(true);
 		setMessage("");
 		try {
-			await request(path, path === "requests" ? draft : (body ?? {}));
+			await request(
+				path,
+				path === "requests"
+					? hiring
+						? { ...draft, headcount: Number(draft.headcount) }
+						: { id: draft.id, details: draft.details }
+					: (body ?? {}),
+			);
 			if (path === "requests")
-				setDraft({ id: crypto.randomUUID(), details: "" });
+				setDraft({
+					id: crypto.randomUUID(),
+					details: "",
+					jobTitle: "",
+					headcount: "1",
+				});
 			setMessage(success);
 			await refetch();
 		} catch (e) {
@@ -85,6 +108,12 @@ export function EmployeeServices({
 				{data.notifications.map((row) => (
 					<li key={row.id}>
 						<b>{row.status}</b> · {when(row.decidedUtc)}
+						{row.jobTitle && (
+							<p>
+								<strong>Hiring request · {row.jobTitle}</strong> · Positions:{" "}
+								{row.headcount}
+							</p>
+						)}
 						<p>{row.details}</p>
 						<button
 							type="button"
@@ -143,7 +172,7 @@ export function EmployeeServices({
 						<section>
 							<h2>Request approval settings</h2>
 							<p>
-								New general requests require{" "}
+								New general and hiring requests require{" "}
 								{data.settings.dualReview
 									? "two distinct reviewers"
 									: "one reviewer"}
@@ -180,7 +209,72 @@ export function EmployeeServices({
 										void act("requests", "Request submitted.");
 									}}
 								>
-									<label htmlFor="details">What do you need?</label>
+									{data.canRequestHiring && (
+										<label>
+											Request type
+											<select
+												disabled={busy}
+												value={hiring ? "hiring" : "general"}
+												onChange={(e) => {
+													setHiring(e.target.value === "hiring");
+													setDraft({
+														id: crypto.randomUUID(),
+														details: "",
+														jobTitle: "",
+														headcount: "1",
+													});
+												}}
+											>
+												<option value="general">General request</option>
+												<option value="hiring">Hiring request</option>
+											</select>
+										</label>
+									)}
+									{hiring && (
+										<>
+											<label>
+												Job title
+												<input
+													required
+													disabled={busy}
+													maxLength={120}
+													value={draft.jobTitle}
+													onChange={(e) =>
+														setDraft({
+															...draft,
+															id: crypto.randomUUID(),
+															jobTitle: e.target.value,
+														})
+													}
+												/>
+											</label>
+											<label>
+												Number of positions
+												<input
+													type="number"
+													required
+													disabled={busy}
+													min={1}
+													max={2147483647}
+													value={draft.headcount}
+													onChange={(e) =>
+														setDraft({
+															...draft,
+															id: crypto.randomUUID(),
+															headcount: e.target.value,
+														})
+													}
+												/>
+											</label>
+											<p>
+												Approval authorizes an internal requisition. It does not
+												publish a job.
+											</p>
+										</>
+									)}
+									<label htmlFor="details">
+										{hiring ? "Business justification" : "What do you need?"}
+									</label>
 									<textarea
 										id="details"
 										rows={3}
@@ -190,19 +284,29 @@ export function EmployeeServices({
 										value={draft.details}
 										onChange={(e) =>
 											setDraft({
+												...draft,
 												id: crypto.randomUUID(),
 												details: e.target.value,
 											})
 										}
-										placeholder="For example, an employment confirmation letter"
+										placeholder={
+											hiring
+												? "Describe the hiring need"
+												: "For example, an employment confirmation letter"
+										}
 									/>
 									<p>
-										Company reviewers can read this request. Leave out
-										confidential information.
+										{hiring ? "Hiring reviewers" : "Company reviewers"} can read
+										this request. Leave out confidential information.
 									</p>
 									<button
 										type="submit"
-										disabled={busy || !draft.details.trim()}
+										disabled={
+											busy ||
+											!draft.details.trim() ||
+											(hiring &&
+												(!data.canRequestHiring || !draft.jobTitle.trim()))
+										}
 									>
 										Submit request
 									</button>
@@ -216,6 +320,12 @@ export function EmployeeServices({
 										{data.inbox.map((row) => (
 											<li key={row.id}>
 												<b>{row.requester}</b> · {when(row.submittedUtc)}
+												{row.jobTitle && (
+													<p>
+														<strong>Hiring request · {row.jobTitle}</strong> ·
+														Positions: {row.headcount}
+													</p>
+												)}
 												<p>{row.details}</p>
 												<button
 													type="button"
@@ -255,6 +365,12 @@ export function EmployeeServices({
 									{data.requests.map((row) => (
 										<li key={row.id}>
 											<b>{row.status}</b> · {when(row.submittedUtc)}
+											{row.jobTitle && (
+												<p>
+													<strong>Hiring request · {row.jobTitle}</strong> ·
+													Positions: {row.headcount}
+												</p>
+											)}
 											<p>{row.details}</p>
 										</li>
 									))}

@@ -150,3 +150,43 @@ test("pending owner gets security guidance without a management menu", async ({
 		0,
 	);
 });
+
+test("recruiter submits a typed internal hiring request", async ({ page }) => {
+	await page.route("**/api/v1/dashboard/summary", (r) =>
+		r.fulfill({
+			json: {
+				company: "Example Studio",
+				workspace: "demo",
+				rights: ["recruitment.request"],
+				announcements: [],
+			},
+		}),
+	);
+	await page.route("**/api/v1/employee-services*", (r) =>
+		r.fulfill({
+			json: {
+				canRequestHiring: true,
+				requests: [],
+				notifications: [],
+				inbox: null,
+				report: [],
+				from: "2026-01-01",
+				to: "2026-01-31",
+			},
+		}),
+	);
+	await page.route("**/api/v1/requests", (r) => r.fulfill({ status: 204 }));
+	await page.goto("/app/services");
+	await page.getByLabel("Request type").selectOption("hiring");
+	await page.getByLabel("Job title").fill("Engineer");
+	await page.getByLabel("Number of positions").fill("2");
+	await page.getByLabel("Business justification").fill("New team");
+	const submitted = page.waitForRequest("**/api/v1/requests");
+	await page.getByRole("button", { name: "Submit request" }).click();
+	expect((await submitted).postDataJSON()).toMatchObject({
+		jobTitle: "Engineer",
+		headcount: 2,
+		details: "New team",
+	});
+	await expect(page.getByText("Request submitted.")).toBeVisible();
+});
