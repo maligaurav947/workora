@@ -1,32 +1,50 @@
 name: Workora SIT build
 on:
   push:
-    branches: [sit]
-  pull_request:
-    branches: [sit]
+    branches: [sit, 'feature/**', 'bugfix/**']
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: wk004test_ci
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - '127.0.0.1:5432:5432'
+        options: >-
+          --health-cmd "pg_isready -U postgres -d wk004test_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: workora-api/global.json
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
-      - run: ./scripts/verify.sh
+          cache: npm
+          cache-dependency-path: workora-web/package-lock.json
+      - name: Verify UI and API against disposable PostgreSQL
+        env:
+          WORKORA_TEST_DATABASE: local-workforce
+          ConnectionStrings__Workora: Host=127.0.0.1;Database=wk004test_ci;Username=postgres;Password=${{ github.run_id }}-${{ github.run_attempt }}
+        run: ./scripts/verify.sh
       - name: Publish API and check build outputs
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/sit'
         working-directory: workora-api
         run: |
           dotnet publish src/Workora.Api/Workora.Api.csproj -c Release --no-restore --self-contained false -p:UseAppHost=false -o ../artifacts/api
           test -s ../artifacts/api/Workora.Api.dll
           test -s ../workora-web/dist/index.html
       - name: Upload SIT API
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/sit'
         uses: actions/upload-artifact@v4
         with:
           name: workora-api-sit
@@ -34,7 +52,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload SIT UI
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/sit'
         uses: actions/upload-artifact@v4
         with:
           name: workora-ui-sit
@@ -42,7 +60,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Build isolated public preview
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/sit'
         working-directory: workora-web
         run: |
           npm run build:pages
@@ -52,7 +70,7 @@ jobs:
             exit 1
           fi
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/sit'
         with:
           path: workora-web/dist-pages
 
@@ -60,6 +78,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/sit' && vars.WORKORA_SIT_ENABLED == 'true'
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: sit
     concurrency:
       group: workora-sit-schema
@@ -72,21 +91,22 @@ jobs:
         with:
           name: workora-api-sit
           path: api
-      - name: Apply approved PostgreSQL foundation and seed synthetic member
+      - name: Apply allowlisted SIT migrations and initialize synthetic fixture
         working-directory: api
         env:
           ASPNETCORE_ENVIRONMENT: SIT
           ConnectionStrings__Workora: ${{ secrets.SIT_MIGRATION_CONNECTION }}
           WORKORA_FIXTURE_PASSWORD: ${{ secrets.SIT_FIXTURE_PASSWORD }}
         run: |
-          test -n "$ConnectionStrings__Workora"
-          test -n "$WORKORA_FIXTURE_PASSWORD"
+          test -n "$ConnectionStrings__Workora" || { echo "::error::Missing SIT_MIGRATION_CONNECTION"; exit 1; }
+          test -n "$WORKORA_FIXTURE_PASSWORD" || { echo "::error::Missing SIT_FIXTURE_PASSWORD"; exit 1; }
           dotnet Workora.Api.dll --setup-sit
 
   pages:
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/sit'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
@@ -100,3 +120,33 @@ jobs:
       - name: Deploy public UI preview
         id: deploy
         uses: actions/deploy-pages@v4
+
+  sit-summary:
+    if: always() && github.ref == 'refs/heads/sit'
+    needs: [verify, setup-sit, pages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Report SIT build and database status
+        env:
+          BUILD: ${{ needs.verify.result }}
+          DATABASE: ${{ needs.setup-sit.result }}
+          PREVIEW: ${{ needs.pages.result }}
+          ENABLED: ${{ vars.WORKORA_SIT_ENABLED }}
+        run: |
+          {
+            echo "## Workora SIT · $GITHUB_SHA"
+            echo "- API and UI verification — $BUILD"
+            echo "- Database setup — $DATABASE"
+            echo "- Public preview — $PREVIEW"
+            echo "- Verify the deployed revision separately on Render."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$BUILD" == success && "$DATABASE" == skipped ]]; then
+            if [[ -z "$ENABLED" || "${ENABLED,,}" == false ]]; then
+              echo "::warning::SIT migrations disabled. Check the schema before testing."
+              echo "**Database migration was disabled. Verify schema manually.**" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::Unexpected SIT setup skip. Check WORKORA_SIT_ENABLED and environment protection."
+              exit 1
+            fi
+          fi

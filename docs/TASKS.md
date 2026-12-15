@@ -8,7 +8,8 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-018 | Phase B existing module improvements | feature/WK-FE-018-phase-b | Locally verified, awaiting SIT approval | 23 backend, 14 frontend and 14 browser checks | — |
+| WK-BG-001 | SIT build and database setup visibility | bugfix/WK-BG-001-sit-workflow | Local verification passed, awaiting SIT approval | actionlint, 7 summary cases, scripts/verify.sh (14 UI + 23 API tests), EF drift check | — |
+| WK-FE-018 | Phase B existing module improvements | PR #6 | SIT 0b84745, signed-in verification pending | 23 backend, 14 frontend and 14 browser checks | — |
 | WK-FE-017 | HRMS workspace and module navigation | PR #5 | Merged into SIT at dc34ac1 | 23 backend, 10 frontend and 14 browser checks | — |
 | WK-FE-011 | Dashboard | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
 | WK-FE-012 | Attendance and shifts | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |

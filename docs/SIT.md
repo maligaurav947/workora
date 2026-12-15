@@ -68,3 +68,11 @@ Review the additive EmployeeServices migration and runtime grants before SIT int
 Leave quarantine unset until private storage and a scanner are available. For each company configure `Workforce__{tenant:N}__{company:N}__Quarantine` using 32-digit GUIDs without hyphens. Use an existing private absolute directory outside the application and separate from CleanVault. Never serve this directory over HTTP.
 
 The external scanner must ignore .part files and inspect completed `{tenant:N}-{company:N}-{employeeId:N}-{objectId:N}.pending` objects. Release only verified clean content through the existing CleanVault and CleanHashes process before registering the document. Set retention and cleanup for rejected and incomplete files. A PDF signature check does not establish safety.
+
+## WK-BG-001 · Build and migration checks
+
+Push a feature/* or bugfix/* branch to run verification with a temporary PostgreSQL 17 service. The workforce test uses the loopback database wk004test_ci. Only a push to sit publishes artifacts, runs the optional database job and deploys the isolated Pages preview. Use the direct merge approval process in RELEASES.md.
+
+Check the SIT summary for the exact commit, build, database and preview results. A missing or false repository variable WORKORA_SIT_ENABLED leaves migrations off and emits a warning. An unexpected skip after a successful build fails the summary. Missing credentials fail the enabled setup job. Never put database secrets in the workflow file.
+
+Render deploys independently. Check the live revision, migration history and signed-in workflows before promotion. A green build alone does not establish schema readiness.

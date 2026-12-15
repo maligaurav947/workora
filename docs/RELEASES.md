@@ -15,8 +15,8 @@ Increment each sequence independently. Include the ID in commits, PRs, test evid
 
 Use repeating ten-calendar-day cycles. Day 1 is the first approved SIT integration of the initial cycle. Record the start and planned dates in the register. Continue daily SIT work while UAT tests a frozen batch.
 
-1. **SIT, daily as needed.** Build and test on the work branch. Show the owner the changes and results. Obtain explicit approval before merging into sit. Verify CI, the live deployment, affected workflows and regression tests.
-2. **UAT, day 5.** List the tested SIT revision, included IDs and results. Obtain separate owner approval before promoting to uat. Preserve environment-specific workflows, database settings and secrets. Verify the deployed batch in UAT and record acceptance results and the exact revision.
+1. **SIT, daily as needed.** Build and test on the work branch. Show the owner the changes and results. After explicit approval, merge directly into sit without a PR. Verify CI, the live deployment, affected workflows and regression tests.
+2. **UAT, day 5.** List the tested SIT revision, included IDs and results. After separate owner approval, merge directly into uat without a PR. Preserve environment-specific workflows, database settings and secrets. Verify the deployed batch in UAT and record acceptance results and the exact revision.
 3. **PROD, day 10.** Allow at least five calendar days after UAT deployment. Prepare a release branch targeting prod with only the tested batch and PROD configuration. Open a PR with the notes below and request explicit owner approval. Merge only after approval and passing checks. Never push directly to prod. Verify live health, authentication and changed workflows. Publish the GitHub Release with the notes and tag the merged revision.
 
 Repeat on days 15 and 20, then every ten days. Dates are review windows. Skip a window if approval or tests are missing. Keep later SIT changes for the next batch. Changed scope requires fresh testing and approval. Record the approving decision and tested revision at each gate.
