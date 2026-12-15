@@ -5,6 +5,7 @@ import { store } from "./app/store";
 import { Router } from "./app/router";
 import "./assets/theme.css";
 import { WorkspaceLayout } from "./layouts/WorkspaceLayout";
+import "./assets/interface.css";
 function Application() {
 	return useLocation().pathname.startsWith("/app/") ? (
 		<main className="dashboard">

@@ -8,7 +8,7 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-021 | DesignMotion dashboard | feature/WK-FE-021-dashboard | Awaiting SIT approval | UI lint and build, 16 frontend and 16 browser tests, responsive checks at 320, 390 and 1380px | — |
+| WK-FE-021 | DesignMotion portal and authentication screens | feature/WK-FE-021-dashboard | Approved for SIT, live checks pending | Lint, typecheck, build, 16 frontend and 16 browser tests. 15 screen states at 320, 390 and 1360px | — |
 | WK-FE-019 | Phase C attendance reporting | feature/WK-FE-019-phase-c | SIT 10a8878 · live | UI build, lint, 16 frontend and 14 browser tests | — |
 | WK-BG-002 | Retire Pages publishing | bugfix/WK-BG-002-retire-pages | Awaiting SIT approval and Pages admin change | actionlint and workflow checks | — |
 | WK-BG-001 | SIT build and database setup visibility | bugfix/WK-BG-001-sit-workflow | Local verification passed, awaiting SIT approval | actionlint, 7 summary cases, scripts/verify.sh (14 UI + 23 API tests), EF drift check | — |

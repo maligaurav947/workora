@@ -1,3 +1,4 @@
+import { PageHeading } from "../../components/PageHeading";
 import { Letter } from "./Letter";
 import { Batch, Intake } from "./Batch";
 import { EmployeeList } from "./EmployeeList";
@@ -274,8 +275,8 @@ function Directory({ data, send }: Props) {
 	);
 }
 
-const tabs = ["Employees", "Attendance", "Leave", "Payroll"];
-export function Workforce({ company, tab }: { company: string; tab: number }) {
+const tabs = ["Employees", "Attendance", "Leave", "Payroll"] as const;
+export function Workforce({ tab }: { tab: number }) {
 	const [month, setMonth] = useState(() =>
 		new Date().toISOString().slice(0, 7),
 	);
@@ -375,10 +376,7 @@ export function Workforce({ company, tab }: { company: string; tab: number }) {
 	return (
 		<div className="overview workforce">
 			<div className="titlebar">
-				<div>
-					<p>{company}</p>
-					<h1>{tabs[tab]}</h1>
-				</div>
+				<PageHeading title={tabs[tab]} />
 				<label>
 					Work month
 					<input

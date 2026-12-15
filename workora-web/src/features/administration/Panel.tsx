@@ -1,3 +1,4 @@
+import { PageHeading } from "../../components/PageHeading";
 import { useEffect, useState } from "react";
 import { Action, Field, request } from "./Controls";
 import { Security, type Profile, type Session } from "./Security";
@@ -178,7 +179,7 @@ export function Panel({
 			<button type="button" onClick={back}>
 				← Back to workspace
 			</button>
-			<h1>Settings</h1>
+			<PageHeading title="Settings" />
 			{error ? (
 				<>
 					<small role="alert">{error}</small>

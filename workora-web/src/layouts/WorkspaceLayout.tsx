@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Brand } from "../components/Brand";
 export function WorkspaceLayout({ children }: { children: ReactNode }) {
 	return (
-		<main>
+		<main className="auth-shell">
 			<aside>
 				<Brand />
 				<div>

@@ -1,3 +1,4 @@
+import { PageHeading } from "../components/PageHeading";
 import { Portal } from "../layouts/Portal";
 import { Overview } from "../features/dashboard/Overview";
 import { useNavigate } from "react-router-dom";
@@ -78,7 +79,9 @@ export function Router() {
 						path={`/app/${mode}`}
 						element={
 							<div className="overview">
-								<h1>{mode === "reports" ? "Reports" : "Documents"}</h1>
+								<PageHeading
+									title={mode === "reports" ? "Reports" : "Documents"}
+								/>
 								<Overview key={mode} mode={mode} refreshing={isFetching} />
 							</div>
 						}
@@ -92,7 +95,7 @@ export function Router() {
 							path={`/app/${page}`}
 							element={
 								<Suspense fallback={<p role="status">Loading workforce…</p>}>
-									<Workforce company={data.company} tab={i % 4} />
+									<Workforce tab={i % 4} />
 								</Suspense>
 							}
 						/>
@@ -147,11 +150,12 @@ export function Router() {
 							>
 								← Dashboard
 							</Link>
-							<h1>{data.company}</h1>
-							<p>You're signed in to your workspace.</p>
+							<PageHeading title="Profile" />
+							<p>Signed in to {data.company}</p>
 							<button
 								type="button"
 								disabled={state.isLoading}
+								className="primary"
 								onClick={() => setChanging(true)}
 							>
 								Change password
@@ -164,7 +168,7 @@ export function Router() {
 							)}
 							<button
 								type="button"
-								className="primary"
+								className="sign-out"
 								disabled={state.isLoading}
 								onClick={async () => {
 									if ("data" in (await logout()))

@@ -87,7 +87,9 @@ export function Payroll({ data, send, month }: Props) {
 		<>
 			<div>
 				<h2>{month} · Payroll</h2>
-				<p>Simulation only. No payments or statutory filings.</p>
+				<p className="simulation">
+					Simulation only. No payments or statutory filings.
+				</p>
 				{data.report && (
 					<details className="report">
 						<summary>Monthly salary report</summary>

@@ -112,6 +112,16 @@ test("HR workspace navigation and directory for 100 employees", async ({
 	const directory = page.getByRole("region", { name: "Employee directory" });
 	await expect(directory.getByText("100 of 100")).toBeVisible();
 	await expect(
+		page.getByRole("heading", { level: 1, name: "Employees" }),
+	).toBeVisible();
+	await expect(directory.locator(".initials").first()).toHaveText("M1");
+	if (mobile)
+		expect(
+			await directory
+				.locator(".table-wrap")
+				.evaluate((node) => node.scrollWidth <= node.clientWidth),
+		).toBeTruthy();
+	await expect(
 		page.getByText("Import employees", { exact: true }),
 	).toBeVisible();
 	await directory.getByText("Reporting hierarchy").click();

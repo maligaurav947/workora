@@ -168,7 +168,16 @@ export function EmployeeList({
 					<tbody>
 						{rows.map((e) => (
 							<tr key={e.id} aria-selected={e.id === data.employeeId}>
-								<td>
+								<td className="identity">
+									<div aria-hidden="true" className="initials">
+										{e.name
+											.trim()
+											.split(/\s+/)
+											.slice(0, 2)
+											.map((part) => Array.from(part)[0])
+											.join("")
+											.toUpperCase()}
+									</div>
 									<button type="button" onClick={() => open(e.id)}>
 										{e.name}
 									</button>
@@ -182,9 +191,14 @@ export function EmployeeList({
 										</div>
 									</td>
 								)}
-								<td>{e.joined}</td>
+								<td className="join-date">
+									<span className="cell-label">Joined </span>
+									{e.joined}
+								</td>
 								<td>
-									<b className="badge">{e.active ? "Active" : "Inactive"}</b>
+									<b className="badge" data-active={e.active}>
+										{e.active ? "Active" : "Inactive"}
+									</b>
 								</td>
 							</tr>
 						))}

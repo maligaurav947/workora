@@ -1,0 +1,626 @@
+/* Common controls and page rhythm across the authenticated and sign-in shells. */
+.auth-shell,
+.portal {
+	--unit: 0.5rem;
+	--gutter: clamp(1rem, 2vw, 1.5rem);
+	--control-size: 2.75rem;
+	--curve: 14px;
+	--caption: 0.875rem;
+	--stroke: color-mix(in srgb, var(--muted) 74%, var(--surface));
+	--danger: light-dark(#ad202a, #ffb4ac);
+	--positive: light-dark(#086447, #91e8c8);
+	--focus: light-dark(#4338ca, #bdb6ff);
+	accent-color: var(--brand);
+}
+.auth-shell {
+	--surface: white;
+	--accent: #4338ca;
+	--faint: #f2f3ff;
+	background: #f7f8fc;
+}
+@media (prefers-color-scheme: dark) {
+	.auth-shell {
+		--surface: #19253c;
+		--accent: #cecaff;
+		--faint: #273656;
+		background: #0f172a;
+	}
+}
+.auth-shell article {
+	padding: var(--gutter);
+	align-content: center;
+}
+.auth-shell article > section {
+	width: min(100%, 30rem);
+	margin: auto;
+	padding: clamp(1.25rem, 3vw, 2.25rem);
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 20px;
+	box-shadow: 0 12px 40px #15203b09;
+}
+.auth-shell article h1 {
+	font-size: clamp(1.65rem, 3vw, 2rem);
+	letter-spacing: -0.035em;
+	line-height: 1.2;
+}
+.auth-shell article p {
+	margin: var(--unit) 0 var(--gutter);
+	line-height: 1.55;
+}
+.auth-shell article .field {
+	margin-top: 1rem;
+}
+.auth-shell article .control {
+	color: inherit;
+	gap: var(--unit);
+}
+.auth-shell article .control svg {
+	color: var(--muted);
+	flex-shrink: 0;
+}
+.auth-shell .control input {
+	height: 3rem;
+	min-width: 0;
+}
+.portal input::placeholder,
+.auth-shell .control input::placeholder {
+	color: var(--muted);
+}
+.auth-shell article details {
+	margin: var(--unit) 0;
+}
+.auth-shell article section > button {
+	display: block;
+	margin: var(--unit) auto 0;
+}
+.portal :is(.portal-bar, .rail-top) :is(button, a),
+.auth-shell .control button {
+	min-width: 40px;
+	min-height: 40px;
+	place-items: center;
+}
+.auth-shell article summary,
+.auth-shell article button:not(.primary) {
+	color: var(--accent);
+	font-size: var(--caption);
+	font-weight: 600;
+	padding-block: 12px;
+}
+.auth-shell article .primary {
+	margin-top: 1rem;
+	box-shadow: none;
+}
+.auth-shell article form {
+	width: 100%;
+}
+@media (max-width: 480px) {
+	.auth-shell article {
+		padding: 1.5rem 6%;
+		background: var(--surface);
+	}
+	.auth-shell article > section {
+		padding: 0;
+		border: none;
+		box-shadow: none;
+	}
+	.auth-shell {
+		background: var(--surface);
+	}
+}
+.portal .portal-bar a {
+	display: grid;
+}
+.portal .portal-bar a:last-child {
+	border-radius: 50%;
+	background: var(--faint);
+	color: var(--accent);
+}
+.portal .portal-bar select {
+	min-height: 40px;
+	color: inherit;
+}
+.portal .portal-content {
+	overflow-wrap: anywhere;
+}
+.portal .overview:not(.home) {
+	width: min(94%, 1200px);
+	margin: var(--gutter) auto;
+}
+.portal .page-heading {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	min-width: 0;
+	flex-wrap: nowrap;
+}
+.portal .page-heading > div:last-child {
+	min-width: 0;
+}
+.portal .page-symbol {
+	display: grid;
+	place-items: center;
+	flex: 0 0 3rem;
+	height: 3rem;
+	background: var(--faint);
+	color: var(--accent);
+	border-radius: var(--curve);
+}
+.portal .page-heading h1 {
+	font-size: clamp(1.5rem, 2.3vw, 2rem);
+	line-height: 1.2;
+	letter-spacing: -0.035em;
+}
+.portal .page-heading p {
+	font-size: var(--caption);
+	margin: 0.25rem 0 0;
+	line-height: 1.45;
+}
+.portal .overview > .page-heading,
+.portal .panel .page-heading,
+.portal .portal-content > section .page-heading {
+	margin-block: var(--gutter);
+}
+.portal .overview:not(.home) :is(h2, h3) {
+	line-height: 1.3;
+	letter-spacing: -0.02em;
+}
+.portal .overview:not(.home) h2 {
+	font-size: 1.25rem;
+}
+.portal .overview:not(.home) h3 {
+	font-size: 1.0625rem;
+}
+.portal .overview:not(.home) p {
+	line-height: 1.55;
+	margin-block: var(--unit) 1rem;
+}
+.portal .overview .page-heading p {
+	margin: 4px 0 0;
+}
+.portal .overview:not(.home) :is(section, .workgrid > div) {
+	padding: var(--gutter);
+	border-radius: var(--curve);
+}
+.portal .overview :is(.workgrid, .panels) {
+	gap: var(--gutter);
+}
+.portal .overview .workgrid > div > h2:where(:first-child) {
+	margin-top: 0;
+}
+.portal .overview .workgrid :is(.entry, details) {
+	font-variant-numeric: tabular-nums;
+}
+.portal .overview .workgrid .entry p:last-child {
+	margin-bottom: 0;
+}
+.portal .workforce .titlebar {
+	gap: 1rem;
+}
+.portal .services form label {
+	display: block;
+}
+.portal .workforce .titlebar > label {
+	display: flex;
+	align-items: center;
+	gap: var(--unit);
+	flex-wrap: wrap;
+	color: var(--muted);
+}
+.portal .workforce .titlebar input[type="month"] {
+	width: auto;
+	max-width: 100%;
+	margin: 0;
+	color: var(--ink);
+}
+.portal .portal-content :is(.workforce, .panel) nav {
+	display: flex;
+	gap: 4px;
+	flex-wrap: wrap;
+	width: fit-content;
+	max-width: 100%;
+	background: var(--surface);
+	border-radius: 12px;
+	border: 1px solid var(--border);
+	padding: 4px;
+	margin: var(--gutter) 0;
+}
+.portal .portal-content nav button[aria-pressed="false"] {
+	color: var(--muted);
+}
+.portal .portal-content nav button[aria-pressed="true"] {
+	background: var(--brand);
+	color: white;
+}
+.portal
+	.portal-content
+	:is(.panel, .services, .workforce, .insights)
+	:is(input:not([type="checkbox"]), select, textarea),
+.auth-shell .action input {
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	min-height: var(--control-size);
+	color: var(--ink, inherit);
+	font-size: 1rem;
+	line-height: 1.4;
+	padding: var(--unit) 12px;
+	background: var(--surface);
+	border: 1px solid var(--stroke);
+	border-radius: 9px;
+}
+.portal .portal-content .panel-title input[type="date"],
+.portal .portal-content .titlebar input[type="month"] {
+	width: auto;
+}
+.portal .portal-content :is(.panel, .services, .workforce, .insights) textarea {
+	min-height: 6rem;
+	resize: vertical;
+}
+.portal .services select {
+	display: block;
+	margin: 6px 0 12px;
+}
+.portal .portal-content .panel {
+	width: 100%;
+	max-width: 100%;
+	margin: 0;
+}
+.portal .panel .action {
+	padding-block: 1rem;
+	border-color: var(--border);
+}
+.portal .panel form {
+	max-width: 44rem;
+}
+.portal .portal-content .panel nav {
+	background: var(--canvas);
+}
+.portal .portal-content :is(button, select, summary) {
+	min-height: var(--control-size);
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.portal .portal-content summary {
+	padding-block: 10px;
+	color: var(--accent);
+	font-size: 0.9375rem;
+}
+.auth-shell article .primary,
+.portal .portal-content .primary,
+.portal .services button[type="submit"] {
+	height: auto;
+	min-height: var(--control-size);
+	padding: 10px 16px;
+	border: none;
+	box-shadow: none;
+	background: var(--brand);
+	color: white;
+}
+.portal .portal-content .action .primary {
+	width: fit-content;
+	min-width: min(100%, 8rem);
+}
+.portal .portal-content > :is(section:not(.panel), form) {
+	width: min(94%, 34rem);
+	margin: var(--gutter) auto;
+	padding: var(--gutter);
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--curve);
+}
+.portal .portal-content > section:not(.panel) > a.back {
+	border: 0;
+	padding: 0;
+	margin: 0;
+}
+.portal .portal-content :is(.inline-actions, .export-actions) form {
+	margin: 0;
+}
+.portal .portal-content .action {
+	border-bottom: none;
+}
+.portal .portal-content .inline-actions button {
+	margin: 0;
+}
+.auth-shell article .control,
+.portal .portal-content .control {
+	border-color: var(--stroke);
+}
+.portal .portal-content .simulation {
+	background: var(--faint);
+	border-radius: 10px;
+	padding: 12px;
+	font-size: var(--caption);
+	color: var(--ink);
+}
+.portal .portal-content fieldset {
+	min-width: 0;
+	margin-block: 1rem;
+	padding: 12px;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+}
+.portal .portal-content legend {
+	font-weight: 650;
+	padding-inline: 6px;
+}
+.portal .portal-content strong {
+	overflow-wrap: anywhere;
+}
+.portal .portal-content .entry > strong {
+	font-size: 1rem;
+	letter-spacing: normal;
+}
+.portal .portal-content .directory .panel-title b {
+	font-variant-numeric: tabular-nums;
+	font-size: var(--caption);
+	color: var(--muted);
+}
+.portal .directory .table-wrap {
+	border-radius: 10px;
+}
+.portal .directory th {
+	font-size: 0.8125rem;
+	letter-spacing: 0.015em;
+	font-weight: 650;
+}
+.portal .directory td {
+	padding-block: 10px;
+}
+.portal .directory td.identity {
+	position: relative;
+	padding-inline-start: 60px;
+}
+.portal .directory .identity .initials {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	background: var(--faint);
+	border: 1px solid var(--border);
+	color: var(--accent);
+	font-weight: 650;
+	font-size: 0.8125rem;
+	border-radius: 50%;
+	position: absolute;
+	left: 12px;
+	top: 50%;
+	transform: translateY(-50%);
+	margin: 0;
+}
+.portal .portal-content .directory :where(td) button {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	min-height: 28px;
+}
+.portal .directory .badge {
+	color: var(--muted);
+	background: var(--canvas);
+}
+.portal .directory .badge[data-active="true"] {
+	background: color-mix(in srgb, var(--positive) 10%, var(--surface));
+	color: var(--positive);
+}
+.directory .cell-label {
+	display: none;
+	color: var(--muted);
+	font-size: inherit;
+}
+.portal .directory .pager {
+	flex-wrap: wrap;
+}
+.portal .directory .pager button {
+	margin: 0;
+}
+.portal .portal-content :is(.workforce, .panel) nav button {
+	margin: 0;
+	min-height: 40px;
+	border: none;
+	border-radius: 8px;
+	padding: 8px 16px;
+	flex: auto;
+}
+.portal .portal-content .panel > :where(button:first-child) {
+	border: 0;
+	padding: 0;
+	margin: 0;
+}
+.portal .portal-content > section:not(.panel) > button {
+	width: 100%;
+	margin-block: 12px;
+}
+@media (max-width: 700px) {
+	.portal .directory :is(table, tbody) {
+		display: block;
+		white-space: normal;
+	}
+	.portal .directory thead {
+		position: absolute;
+		clip-path: inset(50%);
+		height: 1px;
+		width: 1px;
+		overflow: hidden;
+	}
+	.portal .directory tbody tr {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 4px;
+		padding: 12px 8px;
+		border-top: 1px solid var(--border);
+	}
+	.portal .directory tbody td {
+		border: 0;
+		padding: 0;
+		grid-column: 1 / -1;
+	}
+	.portal .directory tbody td.identity {
+		grid-row: 1;
+		grid-column: 1;
+		padding-inline-start: 44px;
+	}
+	.portal .directory .identity .initials {
+		left: 0;
+	}
+	.portal .directory tbody td:last-child {
+		grid-column: 2;
+		grid-row: 1;
+		align-self: center;
+	}
+	.portal .directory .cell-label {
+		display: inline;
+	}
+	.portal .directory tbody td:not(.identity, .join-date) div {
+		display: inline;
+	}
+	.portal .directory tbody td:not(.identity, .join-date) div::before {
+		content: " · ";
+	}
+	.portal .directory .join-date {
+		font-size: 0.8125rem;
+		color: var(--muted);
+	}
+	.portal .page-heading {
+		align-items: flex-start;
+		gap: 12px;
+	}
+	.portal .page-symbol {
+		flex-basis: 2.5rem;
+		height: 2.5rem;
+	}
+	.portal .workforce .titlebar > label {
+		width: 100%;
+		justify-content: space-between;
+	}
+	.portal .portal-content .workforce > nav {
+		width: 100%;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.portal .portal-content .workforce > nav button {
+		padding-inline: 4px;
+	}
+	.portal .services .panel-title {
+		flex-wrap: wrap;
+	}
+}
+.auth-shell [role="status"]:not(:empty),
+.portal [role="status"]:not(:empty):not(button) {
+	font-size: 0.9375rem;
+	color: var(--accent);
+	line-height: 1.5;
+}
+:is(.portal, .auth-shell) [role="alert"]:not(:empty) {
+	display: block;
+	color: var(--danger);
+	line-height: 1.5;
+	font-size: 0.875rem;
+}
+:is(.portal, .auth-shell) .control:has([aria-invalid="true"]) {
+	border-color: var(--danger);
+}
+:is(.portal, .auth-shell)
+	:is(a, button, summary, select, input, textarea):focus-visible,
+.auth-shell .control:focus-within {
+	outline: 3px solid var(--focus);
+	outline-offset: 3px;
+}
+:is(.portal, .auth-shell) .control input:focus-visible {
+	outline: none;
+}
+.portal .control:focus-within {
+	outline-color: var(--focus);
+}
+@media (hover: hover) {
+	.portal
+		.portal-content
+		button:not(.primary, [aria-pressed="true"], [type="submit"]):enabled:hover,
+	.portal .directory tr:hover {
+		background: var(--faint);
+	}
+	:is(.portal, .auth-shell) button.primary:enabled:hover {
+		filter: brightness(0.92);
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	:is(.portal, .auth-shell) :is(button, a, select, summary) {
+		transition:
+			color 0.15s,
+			background-color 0.15s,
+			border-color 0.15s,
+			filter 0.15s;
+	}
+}
+.portal .portal-content .sign-out {
+	color: var(--danger);
+	border-color: color-mix(in srgb, var(--danger) 40%, var(--surface));
+}
+.portal .workforce .batch details,
+.portal .directory .hierarchy {
+	padding: 4px 16px;
+}
+.portal .directory .hierarchy {
+	margin-bottom: 16px;
+	background: var(--canvas);
+	border: none;
+}
+.portal .portal-content .directory .panel-title h2 {
+	margin-top: 0;
+}
+.portal .portal-content .workforce .batch summary {
+	padding-block: 10px;
+}
+.portal .portal-content .services .panels section > h2 {
+	margin-bottom: 12px;
+}
+.portal .portal-content .panel .action {
+	padding-top: 4px;
+}
+.portal .portal-content > form > button:not(.primary) {
+	width: 100%;
+	margin-top: 8px;
+}
+.portal .portal-content .insights .export-actions form .primary {
+	margin: 0;
+}
+.portal
+	.portal-content
+	.insights
+	.export-actions
+	form:last-child:not(:first-child)
+	.primary {
+	background: var(--surface);
+	color: var(--accent);
+	border: 1px solid var(--border);
+}
+.portal .portal-content .action input[type="checkbox"] {
+	width: 20px;
+	height: 20px;
+}
+.portal .portal-content .workforce .entry small:not([role="alert"]) {
+	color: var(--muted);
+}
+.portal .portal-content .directory :is(button, select, input):focus-visible {
+	outline-offset: 1px;
+}
+.portal .portal-content .services > section {
+	margin-top: var(--gutter);
+}
+@media (max-width: 700px) {
+	.portal .portal-content .directory .filters {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--unit);
+	}
+	.portal .directory .filters label:where(:first-child) {
+		grid-column: 1 / -1;
+	}
+	.portal .directory .filters label {
+		min-width: 0;
+	}
+	.portal .portal-content .directory .filters select {
+		font-size: var(--caption);
+		padding-inline: 6px;
+	}
+}

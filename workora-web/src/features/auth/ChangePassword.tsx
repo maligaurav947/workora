@@ -1,3 +1,4 @@
+import { PageHeading } from "../../components/PageHeading";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -64,7 +65,7 @@ export function ChangePassword({
 				}
 			})}
 		>
-			<h1>Change password</h1>
+			<PageHeading title="Change password" />
 			<p>
 				Use 12–256 characters with uppercase and lowercase letters, a number and
 				a symbol. Changing your password signs you out on all devices.

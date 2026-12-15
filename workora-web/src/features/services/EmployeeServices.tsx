@@ -1,3 +1,4 @@
+import { PageHeading } from "../../components/PageHeading";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../services/baseApi";
@@ -133,7 +134,7 @@ export function EmployeeServices({
 		return (
 			<div className="overview services">
 				<Link to="/app/dashboard">← Dashboard</Link>
-				<h1>Notification center</h1>
+				<PageHeading title="Notification center" />
 				{error ? (
 					<p role="alert">Unable to load notifications.</p>
 				) : (
@@ -147,7 +148,7 @@ export function EmployeeServices({
 			<div className="panel-title">
 				<div>
 					<Link to="/app/dashboard">← Dashboard</Link>
-					<h1>Employee self-service</h1>
+					<PageHeading title="Employee self-service" />
 				</div>
 				<button
 					type="button"
