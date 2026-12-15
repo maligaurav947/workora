@@ -306,3 +306,7 @@ After PreserveVoidedDrafts apply CompanyPublications and RequestReviewRules in o
 ## WK-FE-018 migrations
 
 Apply WorkforcePreferences then CompanyTheme through EF Core. Existing full-day leave and company-wide notices retain their meaning. Partial leave uses shift minutes and fractional days. Birthday sharing is optional and stores month and day only. A department target restricts notice readership. Company theme selection is independent per company.
+
+### WK-FE-020 · HiringRequisitions
+
+ServiceRequests gains nullable JobTitle and Headcount. Existing rows remain general requests. The API requires both values together for recruitment. The existing tenant, company, decision, review version and notification fields are shared. Apply the migration before deploying this version of the API.

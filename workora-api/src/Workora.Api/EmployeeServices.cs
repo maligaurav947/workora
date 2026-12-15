@@ -17,7 +17,7 @@ internal sealed partial class Administration
         return await Save("request.rule.changed", rule.Id);
     }
 
-    public record Submission(Guid Id, string Details);
+    public record Submission(Guid Id, string Details, string? JobTitle = null, int? Headcount = null);
 
     public async Task<IResult> Services(DateOnly? from, DateOnly? to)
     {
@@ -31,41 +31,51 @@ internal sealed partial class Administration
         var all = Rows<ServiceRequest>().AsNoTracking();
         var own = all.Where(x => x.Requester == Actor.Id);
         var requests = await own.OrderByDescending(x => x.SubmittedUtc).Take(50)
-            .Select(x => new { x.Id, x.Details, x.SubmittedUtc, x.Status }).ToListAsync();
+            .Select(x => new { x.Id, x.Details, x.JobTitle, x.Headcount, x.SubmittedUtc, x.Status }).ToListAsync();
         var notifications = await own.Where(x => !x.Read && x.DecidedUtc != null)
             .OrderByDescending(x => x.DecidedUtc).Take(50)
-            .Select(x => new { x.Id, x.Details, x.Status, x.DecidedUtc }).ToListAsync();
-        var inbox = rights.Contains("requests.review") ?
-            await all.Where(x => x.Status == "Pending" && x.Requester != Actor.Id && x.FirstReviewer != Actor.Id)
+            .Select(x => new { x.Id, x.Details, x.JobTitle, x.Headcount, x.Status, x.DecidedUtc }).ToListAsync();
+        var general = rights.Contains("requests.review");
+        var hiring = rights.Contains("recruitment.review");
+        var inbox = general || hiring ?
+            await all.Where(x => x.JobTitle == null ? general : hiring).Where(x => x.Status == "Pending" && x.Requester != Actor.Id && x.FirstReviewer != Actor.Id)
                 .OrderBy(x => x.SubmittedUtc).Take(50)
                 .Join(db.Users, x => x.Requester, u => u.Id,
-                    (x, u) => new { x.Id, x.Details, x.SubmittedUtc, firstStep = x.DualReview && x.FirstReviewer == null, requester = u.UserName }).ToListAsync() : null;
+                    (x, u) => new { x.Id, x.Details, x.JobTitle, x.Headcount, x.SubmittedUtc, firstStep = x.DualReview && x.FirstReviewer == null, requester = u.UserName }).ToListAsync() : null;
         var company = rights.Contains("requests.report");
-        var report = await (company ? all : own).Where(x => x.SubmittedUtc >= first && x.SubmittedUtc < until)
+        var report = await (company ? all.Where(x => x.JobTitle == null || hiring || x.Requester == Actor.Id) : own).Where(x => x.SubmittedUtc >= first && x.SubmittedUtc < until)
             .GroupBy(x => x.Status).Select(g => new { status = g.Key, count = g.Count() }).ToListAsync();
         var rule = await CurrentRule();
         var settings = rights.Contains("requests.configure") ? new { revision = rule?.Revision ?? 0, dualReview = rule?.DualReview ?? false } : null;
-        return Results.Ok(new { settings, requests, notifications, inbox, report, company, from = start, to = end });
+        return Results.Ok(new { canRequestHiring = rights.Contains("recruitment.request"), settings, requests, notifications, inbox, report, company, from = start, to = end });
     }
 
     public async Task<IResult> Submit(Submission input)
     {
         if (input.Id == Guid.Empty || input.Details?.Trim() is not { Length: > 0 and <= 500 } details)
             return Results.BadRequest();
+        var title = input.JobTitle?.Trim();
+        if (title != null || input.Headcount != null)
+        {
+            if (!await Can("recruitment.request")) return Results.Forbid();
+            if (title is not { Length: > 0 and <= 120 } || input.Headcount is not > 0) return Results.BadRequest();
+        }
         var existing = await Rows<ServiceRequest>().SingleOrDefaultAsync(x => x.Id == input.Id);
         if (existing != null)
-            return existing.Requester == Actor.Id && existing.Details == details ? Results.NoContent() : Results.Conflict();
+            return existing.Requester == Actor.Id && existing.Details == details && existing.JobTitle == title && existing.Headcount == input.Headcount ? Results.NoContent() : Results.Conflict();
         var rule = await CurrentRule();
         db.Add(new ServiceRequest { RuleVersion = rule?.Revision ?? 0, DualReview = rule?.DualReview ?? false, Id = input.Id, TenantId = Scope.TenantId, CompanyId = Scope.CompanyId,
-            Requester = Actor.Id, Details = details });
-        return await Save("request.submitted", input.Id);
+            Requester = Actor.Id, Details = details, JobTitle = title, Headcount = input.Headcount });
+        return await Save(title == null ? "request.submitted" : "requisition.submitted", input.Id);
     }
 
     public async Task<IResult> Decide(Guid id, bool approve)
     {
-        if (!await Can("requests.review")) return Results.Forbid();
+        var rights = await Rights();
+        if (!rights.Contains("requests.review") && !rights.Contains("recruitment.review")) return Results.Forbid();
         var row = await Rows<ServiceRequest>().SingleOrDefaultAsync(x => x.Id == id);
         if (row == null) return Results.NotFound();
+        if (!rights.Contains(row.JobTitle == null ? "requests.review" : "recruitment.review")) return Results.Forbid();
         if (row.Requester == Actor.Id) return Results.Forbid();
         if (row.FirstReviewer == Actor.Id) return Results.Forbid();
         if (!row.Decide(Actor.Id, approve))
