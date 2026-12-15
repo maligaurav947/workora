@@ -113,7 +113,11 @@ export function Portal({
 		);
 	}
 	return (
-		<div className={compact ? "portal compact" : "portal"} data-theme={theme}>
+		<div
+			className={compact ? "portal compact" : "portal"}
+			data-theme={theme}
+			data-brand={summary.theme ?? "indigo"}
+		>
 			<div className="rail">
 				<div className="rail-top">
 					{!compact && <Brand />}

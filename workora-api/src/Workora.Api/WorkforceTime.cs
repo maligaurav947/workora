@@ -6,6 +6,9 @@ internal sealed partial class Workforce
 {
     private static int? Correction(IEnumerable<Request> requests, DateOnly day) => requests.SingleOrDefault(x => x.Day == day && x.Kind == "Correction" && x.Status == "Approved")?.Minutes;
 
+    private static int ApprovedLeave(IEnumerable<Request> requests, DateOnly day) =>
+        requests.SingleOrDefault(x => x.Day == day && x.Kind == "Leave" && x.Status == "Approved")?.Minutes ?? 0;
+
     private async Task<IResult> Time(Employee e, Command a, string action)
     {
         var own = e.UserId == Actor;
@@ -30,6 +33,20 @@ internal sealed partial class Workforce
         var credits = For<Credit>(e.Id);
         var balances = credits.Where(x => x.TypeId == a.TypeId);
         void Post(decimal units, string reason, Guid? source, DateOnly day) => db.Add(new Credit { TenantId = T, CompanyId = C, EmployeeId = e.Id, Day = day, TypeId = a.TypeId!.Value, Units = units, Reason = reason, SourceId = source });
+        if (action is "accrue" or "expire")
+        {
+            if (!Can("leave.manage") || own) return Results.Forbid();
+            if (a.Day > DateOnly.FromDateTime(DateTime.UtcNow) || a.Units is <= 0 or > 366 ||
+                decimal.Round(a.Units, 6) != a.Units || !await Rows<LeaveType>().AnyAsync(t => t.Id == a.TypeId))
+                return Invalid("Choose a leave type, a date through today and a positive day amount.");
+            var period = Month(a.Day);
+            if (await balances.AnyAsync(x => x.Day >= period && x.Day < period.AddMonths(1) && x.Reason == action))
+                return Invalid("This monthly entry is already posted.");
+            if (action == "expire" && await balances.Where(x => x.Day.Year == a.Day.Year).SumAsync(x => x.Units) < a.Units)
+                return Invalid("Cannot expire reserved or unavailable leave.");
+            Post(action == "expire" ? -a.Units : a.Units, action, null, a.Day);
+            return Results.NoContent();
+        }
         if (action is "grant" or "carry")
         {
             if (!Can("leave.manage") || own) return Results.Forbid();
@@ -47,7 +64,8 @@ internal sealed partial class Workforce
         var events = await For<Punch>(e.Id).Where(x => x.ShiftId == shift.Id).ToListAsync();
         var list = await For<Request>(e.Id).Where(x => x.Day == a.Day).ToListAsync();
         bool Has(string kind) => list.Any(x => x.Kind == kind && x.Status is "Pending" or "Approved");
-        var hours = Calculations.Summarize(shift, events, Correction(list, a.Day));
+        var work = Calculations.AfterLeave(shift, ApprovedLeave(list, a.Day));
+        var hours = Calculations.Summarize(work, events, Correction(list, a.Day));
         if (action == "comp-off")
         {
             if (!Can("leave.manage") || own) return Results.Forbid();
@@ -70,7 +88,7 @@ internal sealed partial class Workforce
             var now = device ? DateTimeOffset.FromUnixTimeSeconds(a.Start.ToUnixTimeSeconds()).UtcDateTime : DateTime.UtcNow;
             if (now > shift.StartUtc.AddDays(1) || await shifts.AnyAsync(s => s.Id != shift.Id && s.StartUtc > shift.StartUtc && s.StartUtc < now)) return Invalid("Use a correction for a missed clock-out.");
             if (now > DateTime.UtcNow || events.Any(x => x.AtUtc >= now)) return Invalid("Punch events must be chronological.");
-            if (a.Kind == null || !Calculations.CanPunch(hours.Last, a.Kind) || Has("Leave") || Has("Correction") || now < shift.StartUtc || now > shift.EndUtc && !hours.Open) return Invalid("Check the shift window and last clock event.");
+            if (a.Kind == null || !Calculations.CanPunch(hours.Last, a.Kind) || Has("Leave") && work == shift || Has("Correction") || now < work.StartUtc || now > shift.EndUtc && !hours.Open) return Invalid("Check the shift window and last clock event.");
             db.Add(new Punch { TenantId = T, CompanyId = C, EmployeeId = e.Id, ShiftId = shift.Id, Kind = a.Kind, AtUtc = now, DeviceEvent = device ? a.Id : null, Source = device ? "Device" : shift.Remote ? "Remote" : Geofence ? "Site verified" : "Web" });
             return Results.NoContent();
         }
@@ -78,12 +96,16 @@ internal sealed partial class Workforce
         {
             if (!own) return Results.Forbid();
             if (a.Kind is not ("Leave" or "Correction" or "Overtime") || Has(a.Kind)) return Results.Conflict();
-            var item = new Request { TenantId = T, CompanyId = C, EmployeeId = e.Id, Day = a.Day, Kind = a.Kind, TypeId = a.Kind == "Leave" ? a.TypeId : null, Minutes = a.Kind == "Leave" ? 0 : a.Minutes, CreatedBy = Actor };
+            var item = new Request { TenantId = T, CompanyId = C, EmployeeId = e.Id, Day = a.Day, Kind = a.Kind, TypeId = a.Kind == "Leave" ? a.TypeId : null, Minutes = a.Minutes, CreatedBy = Actor };
             if (a.Kind == "Leave")
             {
                 if (events.Count > 0 || Has("Correction") || await Rows<Holiday>().AnyAsync(x => x.Day == a.Day)) return Invalid("Leave conflicts with a holiday or attendance.");
-                if (!await Rows<LeaveType>().AnyAsync(t => t.Id == a.TypeId) || await balances.Where(x => x.Day.Year == a.Day.Year).SumAsync(x => x.Units) < 1) return Invalid("Insufficient leave balance.");
-                Post(-1, "reserved", item.Id, a.Day);
+                var type = await Rows<LeaveType>().SingleOrDefaultAsync(t => t.Id == a.TypeId);
+                if (type == null || a.Minutes < 0 || a.Minutes >= (shift.EndUtc - shift.StartUtc).TotalMinutes ||
+                    (a.Minutes > 0 && !type.PartialAllowed)) return Invalid("Select a permitted duration shorter than the shift.");
+                var units = Calculations.LeaveUnits(shift, a.Minutes);
+                if (await balances.Where(x => x.Day.Year == a.Day.Year).SumAsync(x => x.Units) < units) return Invalid("Insufficient leave balance.");
+                Post(-units, "reserved", item.Id, a.Day);
             }
             else if (Has("Leave") || a.Minutes is < 1 or > 1440 || shift.EndUtc > DateTime.UtcNow ||
                 a.Kind == "Overtime" && (hours.Open || a.Minutes > hours.Extra) || a.Kind == "Correction" && Has("Overtime")) return Invalid("Check the completed shift and eligible minutes.");
@@ -104,8 +126,10 @@ internal sealed partial class Workforce
         }
         if (req.Kind == "Leave")
         {
-            if (a.Status == "Approved") { Post(1, "release", req.Id, a.Day); Post(-1, "debit", req.Id, a.Day); }
-            else Post(1, "reversal", req.Id, a.Day);
+            if (a.Status == "Cancelled" && events.Count != 0) return Invalid("Attendance already exists for this shift.");
+            var units = Calculations.LeaveUnits(shift, req.Minutes);
+            if (a.Status == "Approved") { Post(units, "release", req.Id, a.Day); Post(-units, "debit", req.Id, a.Day); }
+            else Post(units, "reversal", req.Id, a.Day);
         }
         req.Status = a.Status;
         return Results.NoContent();

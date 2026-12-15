@@ -6,6 +6,8 @@ using Workora.Organization.Domain;
 using Workora.Workforce.Domain;
 using Workora.Workforce.Application;
 
+internal record CommandBatch(Workforce.Command[] Rows);
+
 internal static class WorkforceEndpoints
 {
     public static void MapWorkforce(this WebApplication app)
@@ -13,7 +15,13 @@ internal static class WorkforceEndpoints
         var g = app.MapGroup("/api/v1/workforce").RequireAuthorization("member");
         g.MapGet("", (Workforce service, Guid? employeeId, DateOnly? month) => service.Read(employeeId, month));
         g.MapGet("/overview", (Workforce service, DateOnly day, bool? export) => service.Overview(day, export == true));
+        g.MapGet("/summary.xlsx", (Workforce service, DateOnly day) => service.Overview(day, true, true));
+        g.MapGet("/letters/{employeeId:guid}", (Workforce service, Guid employeeId) => service.EmploymentLetter(employeeId));
         g.MapGet("/documents/{id:guid}", (Workforce service, Guid id) => service.Download(id));
+        g.MapPost("/uploads/{employeeId:guid}", (Workforce service, Guid employeeId) => service.Quarantine(employeeId))
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(5242880));
+        g.MapPost("/batch/{action}", (Workforce service, string action, CommandBatch input) => service.Batch(action, input))
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(524288));
         g.MapPost("/{action}", (Workforce service, string action, Workforce.Command input) => service.Write(action, input));
     }
 }
@@ -65,6 +73,7 @@ internal sealed partial class Workforce(PlatformDb db, IHttpContextAccessor acce
         {
             rights,
             own,
+            sharedBirthday = own ? person?.SharedBirthday : null,
             org,
             docs,
             report,
@@ -75,13 +84,14 @@ internal sealed partial class Workforce(PlatformDb db, IHttpContextAccessor acce
             }),
             geofence = Geofence,
             vault = VaultReady,
+            uploads = Can("employees.documents.manage") && Intake != null,
             device = Settings["DeviceKey"] != null,
             employeeId = person?.Id,
             history,
             calendar,
             employees = employees.Select(e => new { e.Id, e.Code, e.Name, e.Active, e.Joined, details = hr ? new { e.UserId, e.ManagerId, e.DepartmentId, e.DesignationId, e.Version } : null }),
             holidays,
-            types = types.Select(t => new { t.Id, t.Name, t.Paid, balance = ledger.Where(x => x.TypeId == t.Id).Sum(x => x.Units) }),
+            types = types.Select(t => new { t.Id, t.Name, t.Paid, t.PartialAllowed, balance = ledger.Where(x => x.TypeId == t.Id).Sum(x => x.Units) }),
             requests = requests.Where(x => own || (x.Kind == "Leave" ? Can("leave.manage") : Can("attendance.manage"))).Select(x => new { x.Id, x.Kind, x.Status, x.Day, x.Minutes, x.TypeId, canReview = x.CreatedBy != Actor && !own }),
             shifts = shifts.Where(_ => own || Can("attendance.manage")).Select(x => new
             {
@@ -91,7 +101,7 @@ internal sealed partial class Workforce(PlatformDb db, IHttpContextAccessor acce
                 x.EndUtc,
                 x.Remote,
                 events = punches.Where(p => p.ShiftId == x.Id).Select(p => new { p.Kind, p.AtUtc, p.Source }),
-                hours = Calculations.Summarize(x, punches.Where(p => p.ShiftId == x.Id), Correction(requests, x.Day))
+                hours = Calculations.Summarize(Calculations.AfterLeave(x, ApprovedLeave(requests, x.Day)), punches.Where(p => p.ShiftId == x.Id), Correction(requests, x.Day))
             }),
             salary,
             slip = slip == null ? null : new { slip.Id, slip.Status, slip.Gross, slip.Net, slip.Deductions, slip.Currency, slip.Snapshot, next = Next(slip), canVoid = CanVoid(slip) }
@@ -121,6 +131,14 @@ internal sealed partial class Workforce(PlatformDb db, IHttpContextAccessor acce
     private async Task<IResult> Apply(string action, Command a, Employee? e)
     {
         if (action is "publish" or "acknowledge") return await Publish(action, a);
+        if (action == "birthday")
+        {
+            if (e == null || e.UserId != Actor || !e.Active) return Results.Forbid();
+            if (a.Active == true && a.Day.Year != 2000) return Invalid("Use the birthday month and day without a birth year.");
+            e.SharedBirthday = a.Active == true ? a.Day.Month * 100 + a.Day.Day : null;
+            e.Version = Guid.NewGuid();
+            return Results.NoContent();
+        }
         if (action == "employee") return await EmployeeEdit(a, e);
         if (action is "holiday" or "leave-type")
         {
@@ -131,7 +149,7 @@ internal sealed partial class Workforce(PlatformDb db, IHttpContextAccessor acce
                 if (a.Day.Year < 1900 || await Rows<Payslip>().AnyAsync(x => x.Month == Month(a.Day) && x.Status != "Voided") || await Rows<Request>().AnyAsync(x => x.Kind == "Leave" && x.Day == a.Day && (x.Status == "Approved" || x.Status == "Pending"))) return Results.Conflict();
                 db.Add(new Holiday { TenantId = T, CompanyId = C, Name = name, Day = a.Day, Paid = a.Paid });
             }
-            else db.Add(new LeaveType { TenantId = T, CompanyId = C, Name = name, Paid = a.Paid });
+            else db.Add(new LeaveType { TenantId = T, CompanyId = C, Name = name, Paid = a.Paid, PartialAllowed = a.Active == true });
             return Results.NoContent();
         }
         if (e == null || (!Directory && e.UserId != Actor)) return Results.NotFound();
@@ -139,7 +157,7 @@ internal sealed partial class Workforce(PlatformDb db, IHttpContextAccessor acce
         if (action is "advance" or "void") return await Advance(e, a, action == "void");
         if (action is "run" or "salary" && !Can("payroll.prepare")) return Results.Forbid();
         if (action is "shift" or "device" && !Can("attendance.manage")) return Results.Forbid();
-        if (action is "carry" or "grant" or "comp-off" && !Can("leave.manage")) return Results.Forbid();
+        if (action is "carry" or "grant" or "comp-off" or "accrue" or "expire" && !Can("leave.manage")) return Results.Forbid();
         if (action is "request" or "punch" && e.UserId != Actor) return Results.Forbid();
         if (a.Day.Year is < 1900 or > 9900 || a.Day < e.Joined && Month(a.Day) != Month(e.Joined)) return Invalid("Use a date within employment.");
         if (await For<Payslip>(e.Id).AnyAsync(x => x.Month == Month(a.Day) && x.Status != "Voided")) return Invalid("This payroll period has a snapshot.");

@@ -302,3 +302,7 @@ The company-scoped request row stores the requester, details, UTC submission tim
 ### WK-FE-011 through WK-FE-016
 
 After PreserveVoidedDrafts apply CompanyPublications and RequestReviewRules in order. Both add company-scoped tables with SELECT and INSERT grants for workora_app. Publications are immutable versions per company, kind and title. Acknowledgments reference the composite publication key with a uniqueness constraint per reader and revision. ReviewRules are versioned per company. ServiceRequests snapshot RuleVersion and DualReview at submission. Existing rows retain single review at version zero. FirstReviewer and Status guard concurrent decisions. No existing payroll snapshots are rewritten.
+
+## WK-FE-018 migrations
+
+Apply WorkforcePreferences then CompanyTheme through EF Core. Existing full-day leave and company-wide notices retain their meaning. Partial leave uses shift minutes and fractional days. Birthday sharing is optional and stores month and day only. A department target restricts notice readership. Company theme selection is independent per company.

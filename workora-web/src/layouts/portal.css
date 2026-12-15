@@ -355,3 +355,116 @@
 		font-size: 22px;
 	}
 }
+.portal[data-brand="teal"] {
+	--brand: #047569;
+}
+.portal[data-brand="plum"] {
+	--brand: #8b318c;
+}
+.portal[data-brand="teal"] .welcome,
+.portal[data-brand="plum"] .welcome {
+	background-color: var(--brand);
+	background-image:
+		url(/horizon.svg), linear-gradient(115deg, #20243e, var(--brand));
+}
+.portal .batch {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+	margin-block: 16px;
+}
+.portal .batch details,
+.portal .hierarchy {
+	background: var(--surface);
+	padding: 16px;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	flex: 1;
+	min-width: min(100%, 280px);
+}
+.batch textarea {
+	width: 100%;
+	font: 14px monospace;
+	display: block;
+	padding: 10px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	margin: 10px 0;
+}
+.hierarchy ul {
+	padding-left: 18px;
+	border-left: 2px solid var(--border);
+}
+.portal .export-actions {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.portal .export-actions form {
+	width: auto;
+	margin: 0;
+	padding: 0;
+}
+.portal .insights .export-actions a[download] {
+	margin: 0;
+	padding: 10px;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+}
+@media print {
+	.portal:has(.report-print) :is(.export-actions, .portal-bar, .rail) {
+		display: none;
+	}
+	.portal:has(.report-print) {
+		background: white;
+		color: #111;
+		--surface: white;
+		--canvas: white;
+		--ink: #111;
+		--accent: #111;
+		--border: #ccc;
+	}
+	.report-print :is(figure, .figures) {
+		break-inside: avoid;
+	}
+}
+.letter {
+	margin: auto;
+	padding: 32px;
+	max-width: min(92vw, 630px);
+	border-radius: 14px;
+	overflow-wrap: anywhere;
+}
+.letter::backdrop {
+	background: #111a3799;
+}
+.letter h2 {
+	font-size: 26px;
+}
+.letter h3 {
+	font-size: 20px;
+	font-weight: bold;
+	margin-bottom: 22px;
+}
+dialog.letter[open] button[type="button"] {
+	border: 1px solid var(--border);
+	padding: 10px;
+	border-radius: 8px;
+	margin-right: 12px;
+}
+@media print {
+	body:has(.letter[open]) #root,
+	.letter button {
+		display: none;
+	}
+	.letter[open] {
+		position: static;
+		max-width: none;
+		color: black;
+		background: white;
+	}
+	.letter::backdrop {
+		background: white;
+	}
+}

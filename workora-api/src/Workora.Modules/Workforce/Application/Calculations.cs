@@ -10,7 +10,7 @@ public record Inputs(decimal Bonus, decimal OtherDeduction, decimal Pf, decimal 
 }
 public sealed record RateInput(decimal Basis, decimal Percent);
 public record Totals(decimal Basic, decimal Allowance, decimal Gross, decimal Deductions, decimal Net);
-public record PaidDay(DateOnly Day, string Basis, bool Paid, int Minutes, int ApprovedOvertime);
+public record PaidDay(DateOnly Day, string Basis, bool Paid, int Minutes, int ApprovedOvertime, decimal PaidUnits);
 public record PayEvidence(Guid SalaryId, decimal MonthlyBasic, decimal MonthlyAllowance, int Divisor, int MinimumMinutes, Inputs Adjustments, PaidDay[] Days, Totals Totals, string Reference);
 public static class Calculations
 {
@@ -24,6 +24,16 @@ public static class Calculations
     {
         (null, "in") or ("in" or "resume", "break" or "out") or ("break", "resume") => true,
         _ => false
+    };
+    public static decimal LeaveUnits(WorkShift shift, int minutes)
+    {
+        if (minutes == 0) return 1;
+        var duration = (decimal)(shift.EndUtc - shift.StartUtc).TotalMinutes;
+        if (minutes < 0 || minutes >= duration) throw new ArgumentOutOfRangeException(nameof(minutes));
+        return decimal.Round(minutes / duration, 6, MidpointRounding.AwayFromZero);
+    }
+    public static WorkShift AfterLeave(WorkShift shift, int minutes) => minutes == 0 ? shift : new WorkShift {
+        StartUtc = shift.StartUtc.AddMinutes(minutes), EndUtc = shift.EndUtc, GraceMinutes = shift.GraceMinutes
     };
     public static Hours Summarize(WorkShift shift, IEnumerable<Punch> events, int? corrected = null)
     {
@@ -62,7 +72,7 @@ public static class Calculations
         }
         return input;
     }
-    public static Totals Prorate(Salary salary, Inputs a, int paid, int divisor)
+    public static Totals Prorate(Salary salary, Inputs a, decimal paid, int divisor)
     {
         if (divisor <= 0 || paid < 0 || paid > divisor) throw new ArgumentOutOfRangeException(nameof(divisor));
         decimal Part(decimal amount) => decimal.Round(amount * paid / divisor, 2, MidpointRounding.AwayFromZero);

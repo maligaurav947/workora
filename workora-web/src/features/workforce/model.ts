@@ -12,6 +12,8 @@ export type Employee = Named & {
 };
 export type State = {
 	rights: string[];
+	sharedBirthday?: number | null;
+	uploads?: boolean;
 	docs: { id: string; title: string; registeredUtc: string }[];
 	reconciliation?:
 		| {
@@ -67,7 +69,11 @@ export type State = {
 	}[];
 	calendar: { day: string; name: string }[];
 	holidays: (Named & { day: string; paid: boolean })[];
-	types: (Named & { paid: boolean; balance: number })[];
+	types: (Named & {
+		paid: boolean;
+		partialAllowed?: boolean;
+		balance: number;
+	})[];
 	requests: {
 		id: string;
 		day: string;

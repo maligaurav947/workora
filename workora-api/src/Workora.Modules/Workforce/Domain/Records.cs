@@ -3,6 +3,7 @@ namespace Workora.Workforce.Domain;
 
 public sealed class Employee : CompanyRow
 {
+    public int? SharedBirthday { get; set; }
     public Guid UserId { get; init; }
     public required string Code { get; init; }
     public required string Name { get; set; }
@@ -56,6 +57,7 @@ public sealed class Holiday : CompanyRow
 
 public sealed class LeaveType : CompanyRow
 {
+    public bool PartialAllowed { get; init; }
     public required string Name { get; init; }
     public bool Paid { get; init; }
 }

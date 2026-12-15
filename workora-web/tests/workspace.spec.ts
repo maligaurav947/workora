@@ -183,6 +183,18 @@ test("workforce self-service keeps HR and payroll preparation private", async ({
 		page.getByRole("heading", { name: "Synthetic Member" }),
 	).toBeVisible();
 	await expect(page.getByText("Add employee")).toHaveCount(0);
+	await expect(page.getByText("Import employees", { exact: true })).toHaveCount(
+		0,
+	);
+	await page.getByText("Birthday privacy").click();
+	await page.getByLabel("Month and day (MM-DD)").fill("02-29");
+	await page.getByRole("button", { name: "Share month and day" }).click();
+	await expect(page.getByText("Changes saved.")).toBeVisible();
+	await page.reload();
+	await page.getByText("Birthday privacy").click();
+	await expect(page.getByLabel("Month and day (MM-DD)")).toHaveValue("02-29");
+	await page.getByRole("button", { name: "Stop sharing" }).click();
+	await expect(page.getByText("Changes saved.")).toBeVisible();
 	for (const [tab, heading] of [
 		["Attendance", "Shifts and attendance"],
 		["Leave", "Leave and holidays"],

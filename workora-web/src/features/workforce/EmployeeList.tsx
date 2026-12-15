@@ -27,6 +27,57 @@ export function directoryPage(
 	};
 }
 
+function Hierarchy({
+	employees,
+	open,
+}: {
+	employees: Employee[];
+	open: (id: string) => void;
+}) {
+	const [root, select] = useState("");
+	const children = employees.filter((e) =>
+		root ? e.details?.managerId === root : !e.details?.managerId,
+	);
+	const leader = employees.find((e) => e.id === root);
+	return (
+		<details className="hierarchy">
+			<summary>Reporting hierarchy</summary>
+			{leader && (
+				<>
+					<button
+						type="button"
+						onClick={() => select(leader.details?.managerId ?? "")}
+					>
+						← Up one level
+					</button>
+					<h3>{leader.name}</h3>
+				</>
+			)}
+			<p>
+				{children.length} {root ? "direct reports" : "top-level employees"}
+			</p>
+			<ul>
+				{children.map((e) => {
+					const count = employees.filter(
+						(x) => x.details?.managerId === e.id,
+					).length;
+					return (
+						<li key={e.id}>
+							<button type="button" onClick={() => open(e.id)}>
+								{e.name}
+							</button>
+							{count > 0 && (
+								<button type="button" onClick={() => select(e.id)}>
+									{count} reports →
+								</button>
+							)}
+						</li>
+					);
+				})}
+			</ul>
+		</details>
+	);
+}
 export function EmployeeList({
 	data,
 	open,
@@ -54,6 +105,7 @@ export function EmployeeList({
 					{total} of {data.employees.length}
 				</b>
 			</div>
+			<Hierarchy employees={data.employees} open={open} />
 			<div className="filters">
 				<label>
 					<Search size={15} aria-hidden /> Search employees

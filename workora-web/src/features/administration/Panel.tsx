@@ -16,6 +16,7 @@ type Overview = {
 	secure: boolean;
 	rights: string[];
 	legalName: string;
+	theme?: string | null;
 	version: string;
 	items: Item[];
 	roles: Role[] | null;
@@ -251,7 +252,11 @@ export function Panel({
 								<Action
 									label="Update company"
 									save={(f) =>
-										save("company", { name: f.get("name"), version: o.version })
+										save("company", {
+											name: f.get("name"),
+											version: o.version,
+											theme: f.get("theme"),
+										})
 									}
 								>
 									<Field
@@ -260,6 +265,14 @@ export function Panel({
 										value={o.legalName}
 										limit={200}
 									/>
+									<label>
+										Workspace accent
+										<select name="theme" defaultValue={o.theme ?? "indigo"}>
+											<option value="indigo">Indigo</option>
+											<option value="teal">Teal</option>
+											<option value="plum">Plum</option>
+										</select>
+									</label>
 								</Action>
 							)}
 							{kinds.includes(tab) && (

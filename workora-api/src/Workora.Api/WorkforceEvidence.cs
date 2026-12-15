@@ -5,6 +5,24 @@ using Workora.Workforce.Domain;
 
 internal sealed partial class Workforce
 {
+    internal async Task<IResult> EmploymentLetter(Guid employeeId)
+    {
+        Context.Response.Headers.CacheControl = "private, no-store";
+        rights = await admin.Rights();
+        if (!Can("employees.manage")) return Results.Forbid();
+        var employee = await Rows<Employee>().SingleOrDefaultAsync(x => x.Id == employeeId);
+        if (employee == null) return Results.NotFound();
+        var history = await For<Employment>(employeeId).OrderByDescending(x => x.EffectiveUtc).FirstOrDefaultAsync();
+        if (history == null || employee.UserId == Actor || history.Active != employee.Active) return Results.Forbid();
+        db.Record(Context, "workforce.letter.preview", employeeId);
+        await db.SaveChangesAsync();
+        return Results.Ok(new {
+            company = Scope.Company, employee.Name, employee.Code, employee.Joined, employee.Active,
+            history.Designation, history.Department,
+            issued = DateOnly.FromDateTime(DateTime.UtcNow)
+        });
+    }
+
     private IConfiguration Settings => Context.RequestServices.GetRequiredService<IConfiguration>().GetSection($"Workforce:{T:N}:{C:N}");
     private string? Vault => Settings["CleanVault"];
     private bool VaultReady => Vault is string folder && Path.IsPathFullyQualified(folder) && System.IO.Directory.Exists(folder);

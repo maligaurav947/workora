@@ -1,3 +1,5 @@
+import { Letter } from "./Letter";
+import { Batch, Intake } from "./Batch";
 import { EmployeeList } from "./EmployeeList";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -133,6 +135,44 @@ function Directory({ data, send }: Props) {
 						</nav>
 						{pane === "Profile" && (
 							<>
+								{data.own && (
+									<details>
+										<summary>Birthday privacy</summary>
+										<p>
+											Share only your month and day for the HR dashboard
+											birthday count. No birth year is stored.
+										</p>
+										<Action
+											label="Share month and day"
+											save={(f) =>
+												send("birthday", {
+													active: true,
+													day: `2000-${f.get("md")}`,
+												})
+											}
+										>
+											<Field
+												label="Month and day (MM-DD)"
+												name="md"
+												pattern="[0-9]{2}-[0-9]{2}"
+												value={
+													data.sharedBirthday
+														? String(data.sharedBirthday)
+																.padStart(4, "0")
+																.replace(/^(..)/, "$1-")
+														: undefined
+												}
+											/>
+										</Action>
+										{data.sharedBirthday && (
+											<Action
+												label="Stop sharing"
+												save={() => send("birthday", { active: false })}
+											/>
+										)}
+									</details>
+								)}
+
 								{data.history[0] && (
 									<p>
 										{[
@@ -146,16 +186,21 @@ function Directory({ data, send }: Props) {
 									</p>
 								)}
 								{manage && (
-									<details>
-										<summary>Edit profile</summary>
-										<RecordForm data={data} person={e} send={send} />
-									</details>
+									<>
+										{" "}
+										{!data.own && <Letter employeeId={e.id} />}
+										<details>
+											<summary>Edit profile</summary>
+											<RecordForm data={data} person={e} send={send} />
+										</details>
+									</>
 								)}
 							</>
 						)}
 						{pane === "Documents" && documents && (
 							<details open>
 								<summary>Employee documents</summary>
+								{data.uploads && <Intake employeeId={e.id} />}
 								{!data.docs.length && <p>No active documents.</p>}
 								{data.docs.map((d) => (
 									<div key={d.id}>
@@ -380,6 +425,7 @@ export function Workforce({ company, tab }: { company: string; tab: number }) {
 				<p role="status">Loading workforce…</p>
 			) : (
 				<>
+					{!loading && <Batch key={tab} data={data} send={send} tab={tab} />}
 					{tab === 0 && data.rights.includes("employees.manage") && (
 						<EmployeeList
 							data={data}
