@@ -52,6 +52,7 @@ public sealed class PlatformDb(DbContextOptions<PlatformDb> options)
         Scoped<Employee>("Employees"); Scoped<Employment>("EmploymentHistory");
         Scoped<EmployeeDocument>("EmployeeDocuments");
         Scoped<Publication>("Publications");
+        b.Entity<Publication>().HasOne<OrgItem>().WithMany().HasForeignKey(x => new { x.TenantId, x.CompanyId, x.DepartmentId }).OnDelete(DeleteBehavior.Restrict);
         Scoped<Acknowledgment>("Acknowledgments");
         b.Entity<Publication>().HasIndex(x => new { x.TenantId, x.CompanyId, x.Kind, x.Title, x.Revision }).IsUnique();
         b.Entity<Acknowledgment>().HasIndex(x => new { x.TenantId, x.CompanyId, x.PublicationId, x.Reader }).IsUnique();

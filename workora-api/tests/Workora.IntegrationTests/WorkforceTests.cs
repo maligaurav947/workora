@@ -96,6 +96,11 @@ public sealed class WorkforceTests
         Assert.Equal("Support", history[0].GetProperty("department").GetString());
         Assert.Equal("Sales", history[1].GetProperty("department").GetString());
         Assert.Equal("Associate", history[1].GetProperty("designation").GetString());
+        Assert.Equal(403, (int)(await employee.GetAsync("letters/" + employeeId)).StatusCode);
+        Assert.Equal(404, (int)(await stranger.GetAsync("letters/" + employeeId)).StatusCode);
+        var letter = await manager.GetFromJsonAsync<JsonElement>("letters/" + employeeId);
+        Assert.Equal("Support", letter.GetProperty("department").GetString());
+        Assert.False(letter.TryGetProperty("salary", out _));
         using var custodian = await Client("custodian", "employees.documents.manage");
         var objectId = Guid.NewGuid();
         var vault = System.IO.Directory.CreateTempSubdirectory("workora-vault");
@@ -224,6 +229,11 @@ public sealed class WorkforceTests
         var ownerView = await owner.GetFromJsonAsync<JsonElement>("/api/v1/dashboard/summary");
         Assert.Contains("users.manage", ownerView.GetProperty("rights").EnumerateArray().Select(x => x.GetString()));
         Assert.DoesNotContain("payroll.prepare", ownerView.GetProperty("rights").EnumerateArray().Select(x => x.GetString()));
+        const string excel = "summary.xlsx?day=2025-05-01";
+        Assert.Equal(403, (int)(await employee.GetAsync(excel)).StatusCode);
+        using var book = new System.IO.Compression.ZipArchive(new MemoryStream(await manager.GetByteArrayAsync(excel)));
+        using var sheetXml = book.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        Assert.Contains("Support", System.Xml.Linq.XElement.Load(sheetXml).Value);
         var dashboard = (await Summary(manager)).GetProperty("metrics");
         Assert.Equal(1, dashboard.GetProperty("Active employees now").GetInt32());
         Assert.Equal(1, dashboard.GetProperty("Present on date").GetInt32());
@@ -261,5 +271,55 @@ public sealed class WorkforceTests
         Assert.Equal("Pending", await Status());
         Assert.Equal(204, await Send(second, approve, new { }));
         Assert.Equal("Approved", await Status());
+        Assert.Equal(403, await Send(manager, "birthday", new { employeeId, active = true, day = "2000-05-01" }));
+        Assert.Equal(204, await Send(employee, "birthday", new { employeeId, active = true, day = "2000-05-01" }));
+        Assert.Equal(1, (await Summary(manager)).GetProperty("metrics").GetProperty("Opted-in birthdays on date").GetInt32());
+        Assert.Equal(JsonValueKind.Null, (await Read(manager)).GetProperty("sharedBirthday").ValueKind);
+        Assert.Equal(204, await Send(employee, "birthday", new { employeeId, active = false }));
+        Assert.Equal(204, await Send(manager, "publish", new { kind="Notice", name="Sales only", reference="Team update", departmentId=original.Id }));
+        Assert.DoesNotContain((await Summary(employee)).GetProperty("publications").EnumerateArray(), p => p.GetProperty("title").GetString()=="Sales only");
+        var intake = System.IO.Directory.CreateTempSubdirectory("workora-intake");
+        try
+        {
+            config[prefix+"Quarantine"] = intake.FullName;
+            async Task<int> Upload(HttpClient client, string value)
+            {
+                using var pdf = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(value));
+                pdf.Headers.ContentType = new("application/pdf");
+                return (int)(await client.PostAsync("uploads/"+employeeId,pdf)).StatusCode;
+            }
+            Assert.Equal(403, await Upload(manager,"%PDF-1.7 sample"));
+            Assert.Equal(400, await Upload(custodian,"invalid-file"));
+            Assert.Equal(202, await Upload(custodian,"%PDF-1.7 sample"));
+            Assert.Single(intake.GetFiles("*.pending"));
+            Assert.Empty((await Read(employee)).GetProperty("docs").EnumerateArray());
+        }
+        finally { intake.Delete(true); }
+        var rotation = new { employeeId, day="2026-04-06", start="2026-04-06T09:00:00Z", end="2026-04-06T17:00:00Z" };
+        var roster = new { rows=new[]{rotation} };
+        Assert.Equal(403,await Send(employee,"batch/shift",roster));
+        Assert.Equal(400,await Send(manager,"batch/shift",new {rows=new[]{rotation,rotation}}));
+        var batchKey=Guid.NewGuid();
+        Assert.Equal(204,await Send(manager,"batch/shift",roster,batchKey));
+        Assert.Equal(204,await Send(manager,"batch/shift",roster,batchKey));
+        Assert.Equal(204,await Send(manager,"leave-type",new {name="Flexible",active=true,paid=true}));
+        var flexible=(await Read(manager)).GetProperty("types").EnumerateArray().Single(x=>x.GetProperty("name").GetString()=="Flexible").GetProperty("id").GetGuid();
+        var allowance=new {employeeId,typeId=flexible,day=rotation.day,units=1m};
+        Assert.Equal(204,await Send(manager,"accrue",allowance));
+        Assert.Equal(400,await Send(manager,"accrue",allowance));
+        Assert.Equal(204,await Send(employee,"request",new {employeeId,typeId=flexible,day=rotation.day,kind="Leave",minutes=240}));
+        var april=await employee.GetFromJsonAsync<JsonElement>("?month=2026-04-01");
+        var half=april.GetProperty("requests")[0].GetProperty("id");
+        Assert.Equal(400,await Send(manager,"expire",allowance));
+        Assert.Equal(204,await Send(manager,"review",new {employeeId,typeId=flexible,day=rotation.day,id=half,status="Approved"}));
+        Assert.Equal(204,await Send(manager,"expire",new {employeeId,typeId=flexible,day=rotation.day,units=0.5m}));
+        var draftRow=new {employeeId,day=rotation.day,divisor=1,minimumMinutes=360,reference="Synthetic partial",adjustments=new {bonus=0}};
+        Assert.Equal(204,await Send(maker,"batch/run",new {rows=new[]{draftRow}}));
+        Assert.Equal(2800m,(await maker.GetFromJsonAsync<JsonElement>("?month=2026-04-01")).GetProperty("slip").GetProperty("net").GetDecimal());
+        using var recruit = await Client("recruit", "");
+        var row = new { name="New employee",day="2025-09-01",email="recruit"+tag+"@example.test" };
+        Assert.Equal(409,await Send(manager,"batch/employee",new {rows=new[]{row,row}}));
+        Assert.Equal(204,await Send(manager,"batch/employee",new {rows=new[]{row}}));
+        Assert.Equal(2,(await Read(manager)).GetProperty("employees").GetArrayLength());
     }
 }

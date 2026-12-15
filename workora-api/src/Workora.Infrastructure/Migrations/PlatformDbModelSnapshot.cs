@@ -262,6 +262,10 @@ namespace Workora.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Theme")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
@@ -607,6 +611,9 @@ namespace Workora.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("SharedBirthday")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -755,6 +762,9 @@ namespace Workora.Infrastructure.Migrations
                     b.Property<bool>("Paid")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("PartialAllowed")
+                        .HasColumnType("boolean");
+
                     b.HasKey("TenantId", "CompanyId", "Id");
 
                     b.HasIndex("TenantId", "CompanyId", "Name")
@@ -838,6 +848,9 @@ namespace Workora.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasColumnType("text");
@@ -853,6 +866,8 @@ namespace Workora.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("TenantId", "CompanyId", "Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "DepartmentId");
 
                     b.HasIndex("TenantId", "CompanyId", "Kind", "Title", "Revision")
                         .IsUnique();
@@ -1302,6 +1317,11 @@ namespace Workora.Infrastructure.Migrations
                         .HasForeignKey("TenantId", "CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Workora.Organization.Domain.OrgItem", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId", "DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Workora.Workforce.Domain.Punch", b =>

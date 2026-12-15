@@ -28,7 +28,7 @@ internal sealed partial class Administration(PlatformDb db, IHttpContextAccessor
         catch (DbUpdateException) { return Results.Conflict(); }
     }
     public record Registration(string Slug, string Name);
-    public record Edit(Guid? Id, string Name, Guid? Version, bool Active = true, string[]? Grants = null);
+    public record Edit(Guid? Id, string Name, Guid? Version, bool Active = true, string[]? Grants = null, string? Theme = null);
     public record Access(Guid Id, Guid? RoleId, bool Active, Guid Version);
     public record Invite(string Email);
 
@@ -58,7 +58,7 @@ internal sealed partial class Administration(PlatformDb db, IHttpContextAccessor
                                    join u in db.Users on m.UserId equals u.Id
                                    orderby u.UserName
                                    select new { id = m.UserId, u.Email, m.Owner, m.Active, m.RoleId, m.Version }).ToListAsync() : null;
-        return Results.Ok(new { rights, company.LegalName, company.Version, items, roles, users, permissions = owner ? Permissions.Delegable : [], secure = MayRegister });
+        return Results.Ok(new { rights, company.LegalName, company.Theme, company.Version, items, roles, users, permissions = owner ? Permissions.Delegable : [], secure = MayRegister });
     }
 
     public async Task<IResult> EditCompany(Edit input)
@@ -67,6 +67,8 @@ internal sealed partial class Administration(PlatformDb db, IHttpContextAccessor
         if (input.Name?.Trim() is not { Length: > 0 and <= 200 } name) return Results.BadRequest();
         var row = await db.Set<Company>().SingleAsync(x => x.TenantId == Scope.TenantId && x.Id == Scope.CompanyId);
         if (row.Version != input.Version) return Results.Conflict();
+        if (input.Theme is not (null or "indigo" or "teal" or "plum")) return Results.BadRequest();
+        if (input.Theme != null) row.Theme = input.Theme;
         row.LegalName = name;
         row.Version = Guid.NewGuid();
         return await Save("company.updated", row.Id);

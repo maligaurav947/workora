@@ -2,16 +2,19 @@ import { useEffect, useState } from "react";
 import { Action, Field, request } from "../administration/Controls";
 
 type Publication = {
+	departmentId?: string | null;
 	id: string;
 	title: string;
 	body: string;
 	kind: "Policy" | "Notice";
 	revision: number;
 	read: boolean;
+	canAcknowledge: boolean;
 	readers: number | null;
 	publishedUtc: string;
 };
 type Report = {
+	audiences?: { id: string; name: string }[] | null;
 	canExport?: boolean;
 	metrics: Record<string, number>;
 	departments: Record<string, number>;
@@ -125,6 +128,8 @@ export function Overview({
 					save={(f) =>
 						save("publish", {
 							version: p?.id,
+							departmentId:
+								f.get("audience") === "all" ? null : f.get("audience"),
 							kind: p?.kind ?? f.get("kind"),
 							name: p?.title ?? f.get("title"),
 							reference: f.get("body"),
@@ -144,7 +149,28 @@ export function Overview({
 						</>
 					)}
 					<label>
-						Text for all company members
+						Audience
+						<select
+							name="audience"
+							defaultValue={p?.departmentId ?? "all"}
+							required
+						>
+							<option value="all">All company members</option>
+							{p?.departmentId &&
+								!data?.audiences?.some((d) => d.id === p.departmentId) && (
+									<option value={p.departmentId}>
+										Inactive department — select an audience
+									</option>
+								)}
+							{data?.audiences?.map((d) => (
+								<option key={d.id} value={d.id}>
+									{d.name}
+								</option>
+							))}
+						</select>
+					</label>
+					<label>
+						Publication text
 						<textarea
 							name="body"
 							required
@@ -158,7 +184,10 @@ export function Overview({
 		);
 	}
 	return (
-		<section className="insights" aria-label="Workforce overview">
+		<section
+			className={mode === "reports" ? "insights report-print" : "insights"}
+			aria-label="Workforce overview"
+		>
 			{mode !== "documents" && (
 				<div className="panel-title">
 					<h2>Workforce overview</h2>
@@ -215,23 +244,57 @@ export function Overview({
 								)}
 							</div>
 							{data.canExport && (
-								<Action
-									label="Download summary CSV"
-									save={async () => {
-										const report = await request<Report>(
-											`workforce/overview?day=${encodeURIComponent(day)}&export=true`,
-										);
-										const download = document.createElement("a");
-										download.download = `workforce-${day}.csv`;
-										download.href = URL.createObjectURL(
-											new Blob([reportCsv(day, report)], {
-												type: "text/csv;charset=utf-8",
-											}),
-										);
-										download.click();
-										setTimeout(() => URL.revokeObjectURL(download.href), 1000);
-									}}
-								/>
+								<div className="export-actions">
+									<Action
+										label="Download summary CSV"
+										save={async () => {
+											const report = await request<Report>(
+												`workforce/overview?day=${encodeURIComponent(day)}&export=true`,
+											);
+											const download = document.createElement("a");
+											download.download = `workforce-${day}.csv`;
+											download.href = URL.createObjectURL(
+												new Blob([reportCsv(day, report)], {
+													type: "text/csv;charset=utf-8",
+												}),
+											);
+											download.click();
+											setTimeout(
+												() => URL.revokeObjectURL(download.href),
+												1000,
+											);
+										}}
+									/>
+									<a
+										href={`/api/v1/workforce/summary.xlsx?day=${encodeURIComponent(day)}`}
+										download
+									>
+										Download Excel
+									</a>
+									{mode === "reports" && (
+										<Action
+											label="Print / Save PDF"
+											save={async () => {
+												const checked = await request<Report>(
+													`workforce/overview?day=${encodeURIComponent(day)}&export=true`,
+												);
+												if (
+													JSON.stringify([
+														checked.metrics,
+														checked.departments,
+													]) !==
+													JSON.stringify([data.metrics, data.departments])
+												) {
+													set(checked);
+													throw new Error(
+														"Report updated. Review it before printing.",
+													);
+												}
+												window.print();
+											}}
+										/>
+									)}
+								</div>
 							)}
 						</>
 					)}
@@ -259,11 +322,21 @@ export function Overview({
 									<summary>
 										{p.title} · {p.kind} v{p.revision}{" "}
 										{p.kind === "Policy" &&
+											p.canAcknowledge &&
 											(p.read ? "· Acknowledged" : "· Please review")}
 									</summary>
+									{data.editor && (
+										<p>
+											Audience ·{" "}
+											{p.departmentId
+												? (data.audiences?.find((d) => d.id === p.departmentId)
+														?.name ?? "Inactive department")
+												: "All members"}
+										</p>
+									)}
 									<time>{p.publishedUtc.slice(0, 10)}</time>
 									<p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
-									{p.kind === "Policy" && !p.read && (
+									{p.kind === "Policy" && p.canAcknowledge && !p.read && (
 										<Action
 											label="Acknowledge this version"
 											save={() => save("acknowledge", { id: p.id })}

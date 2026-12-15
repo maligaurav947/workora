@@ -62,3 +62,9 @@ Payroll simulation uses scheduled days only. The preparer enters a minimum numbe
 ### Employee services rollout
 
 Review the additive EmployeeServices migration and runtime grants before SIT integration. The application role needs SELECT, INSERT and UPDATE on ServiceRequests. Identity also queries AspNetUserTokens on failed MFA checks, which returned HTTP 500 under the earlier role. The setup adds SELECT only on this Identity table. Review that access before running setup. Test with a disposable database and mail pickup. Assign requests.review only to authorized reviewers and requests.report separately to company reporting staff. Ensure a second secure reviewer is available for the first reviewer's own requests.
+
+## WK-FE-018 optional document intake
+
+Leave quarantine unset until private storage and a scanner are available. For each company configure `Workforce__{tenant:N}__{company:N}__Quarantine` using 32-digit GUIDs without hyphens. Use an existing private absolute directory outside the application and separate from CleanVault. Never serve this directory over HTTP.
+
+The external scanner must ignore .part files and inspect completed `{tenant:N}-{company:N}-{employeeId:N}-{objectId:N}.pending` objects. Release only verified clean content through the existing CleanVault and CleanHashes process before registering the document. Set retention and cleanup for rejected and incomplete files. A PDF signature check does not establish safety.

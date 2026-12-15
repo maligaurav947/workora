@@ -10,7 +10,7 @@ test("HR workspace navigation and directory for 100 employees", async ({
 		name: `Member ${i + 1}`,
 		joined: "2024-01-10",
 		active: i !== 99,
-		details: { departmentId: i % 2 ? "dev" : "hr" },
+		details: { managerId: i ? "1" : null, departmentId: i % 2 ? "dev" : "hr" },
 	}));
 	await page.route("**/api/v1/dashboard/summary", (r) =>
 		r.fulfill({
@@ -49,11 +49,13 @@ test("HR workspace navigation and directory for 100 employees", async ({
 		r.fulfill({
 			json: {
 				metrics: {
+					"Opted-in birthdays on date": 2,
 					"Active employees now": 99,
 					"Present on date": 90,
 					"Late arrivals on date": 10,
 					"Absent on date": 4,
 				},
+				canExport: true,
 				departments: { Engineering: 49, People: 50 },
 				holidays: [],
 				publications: [],
@@ -80,6 +82,13 @@ test("HR workspace navigation and directory for 100 employees", async ({
 	await expect(page.getByLabel("Color theme")).toHaveValue("dark");
 	const directory = page.getByRole("region", { name: "Employee directory" });
 	await expect(directory.getByText("100 of 100")).toBeVisible();
+	await expect(
+		page.getByText("Import employees", { exact: true }),
+	).toBeVisible();
+	await directory.getByText("Reporting hierarchy").click();
+	await directory.getByRole("button", { name: "99 reports →" }).click();
+	await expect(directory.getByText("99 direct reports")).toBeVisible();
+	await directory.getByText("Reporting hierarchy").click();
 	await directory.getByLabel("Next page").click();
 	await directory
 		.getByRole("button", { name: "Member 12", exact: true })
@@ -94,13 +103,21 @@ test("HR workspace navigation and directory for 100 employees", async ({
 	await directory.getByRole("searchbox").fill("missing");
 	await expect(directory.getByText(/No matching employees/)).toBeVisible();
 	await directory.getByRole("searchbox").fill("EMP-00100");
-	await expect(directory.getByText("Member 100")).toBeVisible();
+	await expect(
+		directory.getByRole("button", { name: "Member 100", exact: true }),
+	).toBeVisible();
 	expect(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= innerWidth,
 		),
 	).toBeTruthy();
 	await visit("Reports");
+	await expect(
+		page.getByRole("link", { name: "Download Excel" }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Print / Save PDF" }),
+	).toBeVisible();
 	await expect(page.getByText("Attendance on selected date")).toBeVisible();
 	await visit("Documents");
 	await expect(page.getByText("Policies and notices")).toBeVisible();

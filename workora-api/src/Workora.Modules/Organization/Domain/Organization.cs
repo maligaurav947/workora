@@ -11,6 +11,7 @@ public sealed class Tenant
 
 public sealed class Company
 {
+    [MaxLength(20)] public string? Theme { get; set; }
     [ConcurrencyCheck] public Guid Version { get; set; } = Guid.NewGuid();
     public Guid TenantId { get; init; }
     public Guid Id { get; init; }

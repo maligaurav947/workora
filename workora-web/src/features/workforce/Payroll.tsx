@@ -19,6 +19,7 @@ type Evidence = {
 		day: string;
 		basis: string;
 		paid: boolean;
+		paidUnits?: number;
 		minutes: number;
 		approvedOvertime: number;
 	}[];
@@ -132,8 +133,15 @@ export function Payroll({ data, send, month }: Props) {
 							Gross {slip.gross} · Deductions {slip.deductions}
 						</p>
 						<p>
-							{evidence.days.filter((d) => d.paid).length} paid days /{" "}
-							{evidence.divisor} · {evidence.reference} · Minimum{" "}
+							{Number(
+								evidence.days
+									.reduce(
+										(total, d) => total + (d.paidUnits ?? Number(d.paid)),
+										0,
+									)
+									.toFixed(6),
+							)}{" "}
+							paid days / {evidence.divisor} · {evidence.reference} · Minimum{" "}
 							{evidence.minimumMinutes} minutes
 						</p>
 						<div className="entry">
@@ -156,7 +164,8 @@ export function Payroll({ data, send, month }: Props) {
 							<summary>Attendance and leave inputs</summary>
 							{evidence.days.map((d) => (
 								<p key={d.day}>
-									{d.day} · {d.basis} · {d.paid ? "Paid" : "Unpaid"} ·{" "}
+									{d.day} · {d.basis} ·{" "}
+									{d.paid ? `${d.paidUnits ?? 1} paid day(s)` : "Unpaid"} ·{" "}
 									{d.minutes} minutes · {d.approvedOvertime} approved overtime
 									minutes
 								</p>
@@ -221,8 +230,9 @@ export function Payroll({ data, send, month }: Props) {
 							<h2>Prepare payslip</h2>
 							<p>
 								Enter reviewed test amounts. A scheduled day counts in full when
-								worked minutes meet your threshold. Paid leave and paid holidays
-								count once. A draft freezes the month’s inputs.
+								worked minutes meet your threshold. Partial leave prorates the
+								work threshold and paid fraction. Full paid leave and paid
+								holidays count once. A draft freezes the month’s inputs.
 							</p>
 							<Action
 								label="Create frozen draft"

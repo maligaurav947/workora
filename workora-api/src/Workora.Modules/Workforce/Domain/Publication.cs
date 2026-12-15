@@ -3,6 +3,7 @@ namespace Workora.Workforce.Domain;
 
 public sealed class Publication : CompanyRow
 {
+    public Guid? DepartmentId { get; init; }
     public required string Title { get; init; }
     public required string Body { get; init; }
     public required string Kind { get; init; }

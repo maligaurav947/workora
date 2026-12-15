@@ -8,7 +8,8 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-017 | HRMS workspace and module navigation | feature/WK-FE-017-hrms-workspace | Locally verified, awaiting SIT approval | 23 backend, 10 frontend and 14 browser checks | — |
+| WK-FE-018 | Phase B existing module improvements | feature/WK-FE-018-phase-b | Locally verified, awaiting SIT approval | 23 backend, 14 frontend and 14 browser checks | — |
+| WK-FE-017 | HRMS workspace and module navigation | PR #5 | Merged into SIT at dc34ac1 | 23 backend, 10 frontend and 14 browser checks | — |
 | WK-FE-011 | Dashboard | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
 | WK-FE-012 | Attendance and shifts | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
 | WK-FE-013 | Payroll | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
@@ -311,3 +312,16 @@ Remaining scope includes HR-specific self-service transactions, M15 source repor
 - [x] Dashboard metrics and charts, company publication page, reports, notification center and confirmation prompts for sensitive changes.
 
 API checks passed using dotnet build --no-restore -m:1 and dotnet test --no-build with a disposable local PostgreSQL database (16 unit, 1 architecture, 6 integration). EF reported no pending changes. Web checks passed using npm run lint, npm run typecheck, npm test (10), npm run build, npm run build:pages and npm run e2e (14 across desktop and mobile Chromium). Browser coverage used mocked 100-person HR data and pending-owner responses plus a live local synthetic employee fixture. Privileged grants were tested separately at the API level. Next step after owner approval is SIT deployment and testing the signed-in role views with the hosted demo dataset.
+
+### WK-FE-018 · Phase B local verification
+
+- [x] Support spreadsheet batches of up to 100 rows for employee setup, shifts, leave postings and draft payroll. Verify rollback, permissions and retry handling.
+- [x] Show reporting hierarchy and filters with a synthetic 100-person directory on desktop and mobile.
+- [x] Support partial shift leave and reflect it in simulated payroll. Keep monthly accrual and expiry postings manual.
+- [x] Add department publications, opt-in birthday sharing, workforce metrics, company colors, employment letter drafts and Excel summary export with browser printing.
+- [x] Accept PDF files into private quarantine only when configured. Verify that unapproved content is unavailable.
+- [ ] Obtain SIT approval. Verify both migrations, deployment, role restrictions and workflows against the SIT demo workspace.
+- [ ] Configure external scanning and verify the clean document release process before enabling intake.
+- [ ] Confirm leave scheduling and statutory payroll rules before automating postings or calculating live payroll.
+
+Local verification uses an isolated PostgreSQL database and browser fixtures. The 100-person directory is simulated. These tests do not import or update hosted employees.

@@ -351,3 +351,12 @@ All paths below use the authenticated v1 API and the current session's company. 
 GET /api/v1/dashboard/summary now includes rights (effective permission names for this membership) and setupRequired (true when an owner or member with assigned grants lacks verified email or MFA). The response uses private, no-store caching. Navigation uses these fields for display only. Each protected operation continues to authorize independently. No database changes.
 
 Authenticated pages under /app include dashboard, employees, attendance, leave, payroll, documents, reports, services, notifications, settings and profile. The existing workforce URL opens Employees. Direct navigation still requires a valid session. Company documents are published policies and notices. Private employee documents remain under the authorized employee profile.
+
+## WK-FE-018 workforce extensions
+
+Under `/api/v1/workforce`, use the existing session, workspace and request protections.
+
+- POST `batch/{action}` accepts `{"rows":[...]}` with 1–100 commands and a UUID Idempotency-Key. Supported actions are employee, shift, run, accrue and expire. The corresponding single-operation grant is required. A failed row rolls back the batch. Retry an identical request with the same key. Reusing the key for different input returns 409.
+- POST `uploads/{employeeId}` requires employees.documents.manage and a raw application/pdf body with Content-Length up to 5 MiB. A 202 response with objectId confirms quarantine only.
+- GET `letters/{employeeId}` returns an employment letter draft for authorized HR staff reviewing another employee. GET `summary.xlsx?day=YYYY-MM-DD` exports an authorized aggregate workbook. Both operations are audited.
+- Leave types can permit minutes of leave at the start of a shift. Post monthly accruals and expiries explicitly. Payroll remains a simulation.

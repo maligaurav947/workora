@@ -8,7 +8,7 @@ public sealed record CompanyNotice(Guid TenantId, Guid CompanyId, string Title, 
 public sealed record PublishedNotice(string Title, string Content, DateTimeOffset PublishAt);
 
 public sealed record DashboardSummary(string Company, string Workspace, DateTimeOffset? SignedInAt,
-    DateTimeOffset? ExpiresAt, PublishedNotice[] Announcements, string[] Rights, bool SetupRequired);
+    DateTimeOffset? ExpiresAt, PublishedNotice[] Announcements, string[] Rights, bool SetupRequired, string? Theme);
 
 public sealed class DashboardOptions
 {
@@ -30,6 +30,6 @@ internal static class Dashboard
         var access = await administration.NavigationAccess();
         context.Response.Headers.CacheControl = "private, no-store";
         return new DashboardSummary(current.Company, context.User.FindFirst("workspace")!.Value,
-            ticket.IssuedUtc, ticket.ExpiresUtc, options.Value.ForCompany(current, DateTimeOffset.UtcNow), access.Rights, access.SetupRequired);
+            ticket.IssuedUtc, ticket.ExpiresUtc, options.Value.ForCompany(current, DateTimeOffset.UtcNow), access.Rights, access.SetupRequired, current.Theme);
     }
 }

@@ -37,7 +37,7 @@ function Requests({
 					</b>
 					<p>
 						{leave
-							? data.types.find((t) => t.id === r.typeId)?.name
+							? `${data.types.find((t) => t.id === r.typeId)?.name} · ${r.minutes ? `First ${r.minutes} min` : "Full shift"}`
 							: `${r.minutes} minutes`}
 					</p>
 					<div className="inline-actions">
@@ -264,6 +264,7 @@ export function Leave(props: Props) {
 				{data.types.map((t) => (
 					<option key={t.id} value={t.id}>
 						{t.name}
+						{t.partialAllowed ? " · partial allowed" : ""}
 					</option>
 				))}
 			</select>
@@ -314,6 +315,7 @@ export function Leave(props: Props) {
 								save={(f) =>
 									send("request", {
 										kind: "Leave",
+										minutes: Number(f.get("minutes")),
 										day: f.get("day"),
 										typeId: f.get("typeId"),
 									})
@@ -321,6 +323,23 @@ export function Leave(props: Props) {
 							>
 								{types}
 								<Field name="day" label="Scheduled work date" type="date" />
+								{data.types.some((t) => t.partialAllowed) && (
+									<label>
+										Minutes from shift start (0 for the whole shift)
+										<input
+											type="number"
+											min={0}
+											max={1439}
+											name="minutes"
+											required
+											defaultValue={0}
+										/>
+										<p>
+											For a half day enter half the scheduled duration. Clock in
+											after approval and the end of this period.
+										</p>
+									</label>
+								)}
 							</Action>
 						</>
 					)}
@@ -343,6 +362,8 @@ export function Leave(props: Props) {
 											Entry
 											<select name="reason">
 												<option value="grant">Grant days</option>
+												<option value="accrue">Monthly accrual</option>
+												<option value="expire">Expire available days</option>
 												<option value="comp-off">
 													Credit approved overtime on the selected date
 												</option>
@@ -351,7 +372,17 @@ export function Leave(props: Props) {
 										</label>
 										{types}
 										<Field name="day" label="Effective date" type="date" />
-										<Field name="units" label="Whole days" type="number" />
+										<label>
+											Days (fractions for accrual and expiry only)
+											<input
+												type="number"
+												name="units"
+												required
+												min="0.000001"
+												step="0.000001"
+												max="366"
+											/>
+										</label>
 									</Action>
 								</>
 							)}
@@ -361,12 +392,21 @@ export function Leave(props: Props) {
 									label="Create type"
 									save={(f) =>
 										send("leave-type", {
+											active: f.has("partial"),
 											name: f.get("name"),
 											paid: f.has("paid"),
 										})
 									}
 								>
 									<Field name="name" label="Type name" />
+									<label>
+										<input type="checkbox" name="partial" /> Allow partial leave
+										at shift start
+									</label>
+									<p>
+										Use a proportional work threshold for the remainder. Payroll
+										credits paid leave and qualifying work separately.
+									</p>
 									{paid}
 								</Action>
 							</details>
