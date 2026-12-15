@@ -67,6 +67,7 @@ test("HR workspace navigation and directory for 100 employees", async ({
 				metrics: {
 					"Opted-in birthdays on date": 2,
 					"Active employees now": 99,
+					"Pending attendance this month": 3,
 					"Present on date": 90,
 					"Late arrivals on date": 10,
 					"Absent on date": 4,
@@ -80,6 +81,18 @@ test("HR workspace navigation and directory for 100 employees", async ({
 	);
 	await page.goto("/app/dashboard");
 	await expect(page.getByText("Headcount by department")).toBeVisible();
+	await expect(page.getByText("Active staff", { exact: true })).toBeVisible();
+	await expect(
+		page.getByText("Pending this month", { exact: true }),
+	).toBeVisible();
+	await expect(
+		page.getByText("Opted-in birthdays", { exact: true }),
+	).toBeVisible();
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBeTruthy();
 	const mobile = info.project.name === "mobile";
 	async function visit(name: string) {
 		if (mobile) await page.getByRole("button", { name: "Open menu" }).click();

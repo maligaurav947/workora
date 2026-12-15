@@ -8,11 +8,12 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-019 | Phase C attendance reporting | feature/WK-FE-019-phase-c | Monthly time, late, early, extra and open shift filters ready for SIT review | UI build, lint, 16 frontend and 14 browser tests | — |
+| WK-FE-021 | DesignMotion dashboard | feature/WK-FE-021-dashboard | Awaiting SIT approval | UI lint and build, 16 frontend and 16 browser tests, responsive checks at 320, 390 and 1380px | — |
+| WK-FE-019 | Phase C attendance reporting | feature/WK-FE-019-phase-c | SIT 10a8878 · live | UI build, lint, 16 frontend and 14 browser tests | — |
 | WK-BG-002 | Retire Pages publishing | bugfix/WK-BG-002-retire-pages | Awaiting SIT approval and Pages admin change | actionlint and workflow checks | — |
 | WK-BG-001 | SIT build and database setup visibility | bugfix/WK-BG-001-sit-workflow | Local verification passed, awaiting SIT approval | actionlint, 7 summary cases, scripts/verify.sh (14 UI + 23 API tests), EF drift check | — |
 | WK-FE-018 | Phase B existing module improvements | PR #6 | SIT 0b84745, signed-in verification pending | 23 backend, 14 frontend and 14 browser checks | — |
-| WK-FE-020 | Phase D internal hiring requisitions | feature/WK-FE-020-phase-d | Ready for SIT review, migration required | 23 backend, 14 UI, 16 browser tests, EF drift check | — |
+| WK-FE-020 | Phase D internal hiring requisitions | feature/WK-FE-020-phase-d | SIT 10a8878 · migration applied, live signed-in verification pending | 23 backend, 14 UI, 16 browser tests, EF drift check | — |
 | WK-FE-017 | HRMS workspace and module navigation | PR #5 | Merged into SIT at dc34ac1 | 23 backend, 10 frontend and 14 browser checks | — |
 | WK-FE-011 | Dashboard | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |
 | WK-FE-012 | Attendance and shifts | feature/WK-FE-011-016-core-modules | Partial, awaiting SIT approval | See shared verification | — |

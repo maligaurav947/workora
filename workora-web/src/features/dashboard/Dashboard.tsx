@@ -27,7 +27,7 @@ export function Dashboard({
 	refresh: () => void;
 }) {
 	return (
-		<div className="overview">
+		<div className="overview home">
 			<div className="welcome">
 				<div>Workspace ID · {summary.workspace}</div>
 				<h1>{summary.company}</h1>

@@ -1,3 +1,4 @@
+import { Highlights, OtherMetrics } from "./Highlights";
 import { useEffect, useState } from "react";
 import { Action, Field, request } from "../administration/Controls";
 
@@ -217,14 +218,18 @@ export function Overview({
 					)}
 					{mode !== "documents" && !!Object.keys(data.metrics).length && (
 						<>
-							<div className="figures">
-								{Object.entries(data.metrics).map(([label, value]) => (
-									<div key={label}>
-										{label}
-										<strong>{value.toLocaleString()}</strong>
-									</div>
-								))}
-							</div>
+							{mode === "dashboard" ? (
+								<Highlights metrics={data.metrics} />
+							) : (
+								<div className="figures">
+									{Object.entries(data.metrics).map(([label, value]) => (
+										<div key={label}>
+											{label}
+											<strong>{value.toLocaleString()}</strong>
+										</div>
+									))}
+								</div>
+							)}
 							<div className="charts">
 								{data.metrics["Present on date"] !== undefined && (
 									<Bars
@@ -243,6 +248,7 @@ export function Overview({
 									/>
 								)}
 							</div>
+							{mode === "dashboard" && <OtherMetrics metrics={data.metrics} />}
 							{data.canExport && (
 								<div className="export-actions">
 									<Action

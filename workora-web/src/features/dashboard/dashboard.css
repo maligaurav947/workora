@@ -95,7 +95,7 @@ main.dashboard {
 	font-size: 14px;
 	color: var(--muted);
 }
-.dashboard dt {
+.dashboard .panels dt {
 	margin-top: 20px;
 }
 .dashboard dd {
@@ -204,4 +204,200 @@ main.dashboard {
 	border: 1px solid var(--border);
 	color: inherit;
 	background: var(--surface);
+}
+
+.dashboard .home {
+	--space: 8px;
+	--gap: calc(2 * var(--space));
+	--pad: clamp(1rem, 2vw, 1.5rem);
+	--corner: 14px;
+	--caption: 0.875rem;
+	width: min(94%, 1200px);
+	margin-block: var(--pad);
+}
+.dashboard .home .welcome {
+	padding: var(--pad);
+	border-radius: var(--corner);
+	padding-inline-end: 25%;
+}
+.dashboard .home .welcome h1 {
+	font-size: clamp(1.6rem, 2.3vw, 2rem);
+	margin: var(--space) 0 0;
+	overflow-wrap: anywhere;
+}
+.dashboard .home .welcome .quicklink {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	margin-bottom: -8px;
+	font-size: var(--caption);
+	color: white;
+}
+.dashboard .home .insights {
+	padding: var(--pad);
+	border-radius: var(--corner);
+	margin-block: var(--gap);
+	container-type: inline-size;
+	font-variant-numeric: tabular-nums;
+}
+.home .insights .panel-title label {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space);
+	font-size: var(--caption);
+	color: var(--muted);
+	margin: 0;
+	max-width: 100%;
+}
+.home .insights .panel-title input[type="date"] {
+	width: auto;
+	min-height: 44px;
+	color: var(--ink);
+	border-color: color-mix(in srgb, var(--muted) 80%, var(--surface));
+}
+.home .highlights,
+.home .breakdown {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+	gap: var(--gap);
+	margin: var(--gap) 0;
+}
+.dashboard .home .highlights > div {
+	padding: var(--gap);
+	background: var(--canvas);
+	border-radius: var(--corner);
+	display: grid;
+	grid-template-rows: 1fr auto auto;
+	gap: 4px;
+}
+.home .highlights dt {
+	display: flex;
+	gap: var(--space);
+	align-items: center;
+	font-size: var(--caption);
+	font-weight: 600;
+}
+.home .highlights svg {
+	flex-shrink: 0;
+	color: var(--accent);
+}
+.home [data-tone="present"] svg {
+	color: #0d9980;
+}
+.home [data-tone="absent"] svg {
+	color: #e05768;
+}
+.home [data-tone="late"] svg {
+	color: #cc8314;
+}
+.home .insights dd {
+	margin: 0;
+	font-weight: 650;
+}
+.home .highlights dd {
+	font-size: 2rem;
+	line-height: 1.2;
+	margin-top: 4px;
+}
+.home small,
+.home .breakdown dt {
+	color: var(--muted);
+}
+.home .charts figure {
+	margin: 0;
+	padding: var(--gap);
+	min-width: 0;
+}
+.home .charts .bar {
+	grid-template-columns: minmax(0, 40%) minmax(0, 1fr) auto;
+	gap: var(--space);
+}
+.home .breakdown {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: var(--pad);
+	margin-block: var(--pad);
+}
+.home .breakdown h3 {
+	font-size: 1rem;
+	margin: 0 0 var(--space);
+}
+.home .breakdown dl {
+	margin: 0;
+}
+.dashboard .home .breakdown dl div {
+	display: flex;
+	gap: var(--space);
+	justify-content: space-between;
+	padding-block: 4px;
+	font-size: var(--caption);
+}
+.home .export-actions :is(a, button) {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+}
+@container (max-width: 44rem) {
+	.home .highlights {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space);
+	}
+	.dashboard .home .highlights > div {
+		padding: 12px;
+	}
+	.home .highlights dt {
+		flex-wrap: wrap;
+	}
+	.home .highlights dd {
+		font-size: 1.625rem;
+	}
+}
+@container (max-width: 15rem) {
+	.home .highlights {
+		grid-template-columns: 1fr;
+	}
+}
+@media (max-width: 600px) {
+	.dashboard .home .welcome {
+		background-size:
+			36% auto,
+			cover;
+		padding-inline-end: var(--gap);
+	}
+	.dashboard .home .welcome h1 {
+		padding-inline-end: 20%;
+	}
+	.dashboard .home .panels {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--gap);
+	}
+}
+.home .highlights small {
+	display: block;
+	font-weight: 400;
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	margin-top: 4px;
+}
+.home .breakdown dd {
+	font-variant-numeric: tabular-nums;
+}
+.home .breakdown dt {
+	font-size: var(--caption);
+}
+.home .insights :is([role="status"], [role="alert"]) {
+	padding-block: var(--gap);
+}
+.home .insights [role="alert"] {
+	border-inline-start: 3px solid currentColor;
+	padding-inline-start: var(--gap);
+}
+@container (max-width: 22rem) {
+	.home .highlights dt {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+}
+.dashboard .home .export-actions form .primary {
+	margin: 0;
 }
