@@ -3,7 +3,7 @@
 	font-family: Inter, system-ui, sans-serif;
 	color: #101936;
 	--muted: #56637b;
-	--brand: #4f46e5;
+	--brand: #006d68;
 	--border: #cbd3e1;
 }
 main {
@@ -12,9 +12,7 @@ main {
 	min-height: 100svh;
 }
 aside {
-	background:
-		url(/horizon.svg) bottom center / 100% auto no-repeat,
-		linear-gradient(160deg, #242076, #5447dc 47%, #ae88fd);
+	background: #102e42 url(/workora-city.svg) bottom center / 100% auto no-repeat;
 	color: white;
 	padding: 6vh 6vw;
 	display: flex;
@@ -94,7 +92,7 @@ button {
 }
 .control:focus-within,
 button:focus-visible {
-	outline: 3px solid #918bfa;
+	outline: 3px solid var(--focus, #006b68);
 	outline-offset: 2px;
 }
 
@@ -107,7 +105,7 @@ button:focus-visible {
 	margin-top: 30px;
 	height: 52px;
 	font-weight: 600;
-	box-shadow: 0 5px 13px #4338ca24;
+	box-shadow: 0 5px 13px #10334b20;
 }
 .primary:hover {
 	background: #4338ca;
@@ -222,7 +220,7 @@ summary {
 	accent-color: var(--brand);
 }
 .action input:focus-visible {
-	outline: 3px solid #918bfa;
+	outline: 3px solid var(--focus, #006b68);
 	outline-offset: 2px;
 }
 .action .primary {

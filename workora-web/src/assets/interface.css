@@ -4,27 +4,13 @@
 	--unit: 0.5rem;
 	--gutter: clamp(1rem, 2vw, 1.5rem);
 	--control-size: 2.75rem;
-	--curve: 14px;
+	--curve: 12px;
 	--caption: 0.875rem;
 	--stroke: color-mix(in srgb, var(--muted) 74%, var(--surface));
 	--danger: light-dark(#ad202a, #ffb4ac);
 	--positive: light-dark(#086447, #91e8c8);
-	--focus: light-dark(#4338ca, #bdb6ff);
+	--focus: light-dark(#006b68, #7edfd3);
 	accent-color: var(--brand);
-}
-.auth-shell {
-	--surface: white;
-	--accent: #4338ca;
-	--faint: #f2f3ff;
-	background: #f7f8fc;
-}
-@media (prefers-color-scheme: dark) {
-	.auth-shell {
-		--surface: #19253c;
-		--accent: #cecaff;
-		--faint: #273656;
-		background: #0f172a;
-	}
 }
 .auth-shell article {
 	padding: var(--gutter);

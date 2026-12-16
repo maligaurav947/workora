@@ -268,7 +268,7 @@ export function Panel({
 									/>
 									<label>
 										Workspace accent
-										<select name="theme" defaultValue={o.theme ?? "indigo"}>
+										<select name="theme" defaultValue={o.theme ?? "teal"}>
 											<option value="indigo">Indigo</option>
 											<option value="teal">Teal</option>
 											<option value="plum">Plum</option>

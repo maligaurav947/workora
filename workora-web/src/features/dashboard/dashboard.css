@@ -1,7 +1,7 @@
 main.dashboard {
 	display: block;
 	--surface: #fff;
-	--accent: #4338ca;
+	--accent: #006d68;
 	background: #f5f7fc;
 	overflow-wrap: anywhere;
 }
@@ -35,25 +35,6 @@ main.dashboard {
 .dashboard .overview {
 	width: min(90%, 1120px);
 	margin: 32px auto;
-}
-.dashboard .welcome {
-	padding: clamp(24px, 4vw, 48px);
-	border-radius: 16px;
-	color: white;
-	background:
-		url(/horizon.svg) right bottom / auto 95% no-repeat,
-		linear-gradient(115deg, #28227b, #6354e8);
-}
-.dashboard .welcome h1 {
-	font-size: clamp(30px, 4vw, 48px);
-	margin: 6px 0 12px;
-	line-height: 1.15;
-}
-.dashboard .welcome div:first-child {
-	text-transform: uppercase;
-	font-weight: 700;
-	font-size: 12px;
-	letter-spacing: 0.14em;
 }
 .dashboard .panels {
 	display: grid;
@@ -131,20 +112,12 @@ main.dashboard {
 	.dashboard section {
 		padding: 18px;
 	}
-	.dashboard .welcome {
-		background-size:
-			160px auto,
-			cover;
-		background-position:
-			right bottom,
-			center;
-		padding-bottom: 60px;
-	}
+
 }
 @media (prefers-color-scheme: dark) {
 	main.dashboard {
 		--surface: #19253c;
-		--accent: #c4bfff;
+		--accent: #73e1ce;
 		background: #0f172a;
 	}
 }
@@ -214,24 +187,6 @@ main.dashboard {
 	--caption: 0.875rem;
 	width: min(94%, 1200px);
 	margin-block: var(--pad);
-}
-.dashboard .home .welcome {
-	padding: var(--pad);
-	border-radius: var(--corner);
-	padding-inline-end: 25%;
-}
-.dashboard .home .welcome h1 {
-	font-size: clamp(1.6rem, 2.3vw, 2rem);
-	margin: var(--space) 0 0;
-	overflow-wrap: anywhere;
-}
-.dashboard .home .welcome .quicklink {
-	display: inline-flex;
-	align-items: center;
-	min-height: 44px;
-	margin-bottom: -8px;
-	font-size: var(--caption);
-	color: white;
 }
 .dashboard .home .insights {
 	padding: var(--pad);
@@ -358,15 +313,8 @@ main.dashboard {
 	}
 }
 @media (max-width: 600px) {
-	.dashboard .home .welcome {
-		background-size:
-			36% auto,
-			cover;
-		padding-inline-end: var(--gap);
-	}
-	.dashboard .home .welcome h1 {
-		padding-inline-end: 20%;
-	}
+
+
 	.dashboard .home .panels {
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--gap);

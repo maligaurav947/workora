@@ -23,9 +23,6 @@
 }
 .portal {
 	--rail: 256px;
-	--canvas: #f5f7fc;
-	--faint: #eef1fc;
-	--ink: #15203b;
 	display: grid;
 	grid-template-columns: var(--rail) minmax(0, 1fr);
 	min-height: 100svh;
@@ -34,30 +31,6 @@
 }
 .portal.compact {
 	--rail: 72px;
-}
-.portal[data-theme="light"] {
-	color-scheme: light;
-	--surface: white;
-	--accent: #4338ca;
-	--muted: #52617b;
-	--border: #d9dfec;
-}
-.portal[data-theme="dark"] {
-	color-scheme: dark;
-	--canvas: #0f172a;
-	--surface: #19253c;
-	--faint: #273656;
-	--accent: #c4bfff;
-	--ink: #f1f5ff;
-	--muted: #c6cee1;
-	--border: #40506b;
-}
-@media (prefers-color-scheme: dark) {
-	.portal[data-theme="system"] {
-		--canvas: #0f172a;
-		--faint: #273656;
-		--ink: #f1f5ff;
-	}
 }
 .portal .rail,
 .portal dialog {
@@ -173,7 +146,7 @@
 	color: white;
 }
 .portal :is(input, button, a, summary, select):focus-visible {
-	outline: 3px solid #918bfa;
+	outline: 3px solid var(--focus);
 	outline-offset: 2px;
 }
 .portal .overview {
@@ -226,11 +199,11 @@
 	background: var(--faint);
 }
 .bar meter::-webkit-meter-optimum-value {
-	background: #756bea;
+	background: var(--chart);
 	border-radius: 5px;
 }
 .bar meter::-moz-meter-bar {
-	background: #756bea;
+	background: var(--chart);
 }
 .portal .directory {
 	margin-bottom: 24px;
@@ -354,18 +327,6 @@
 	.portal .figures strong {
 		font-size: 22px;
 	}
-}
-.portal[data-brand="teal"] {
-	--brand: #047569;
-}
-.portal[data-brand="plum"] {
-	--brand: #8b318c;
-}
-.portal[data-brand="teal"] .welcome,
-.portal[data-brand="plum"] .welcome {
-	background-color: var(--brand);
-	background-image:
-		url(/horizon.svg), linear-gradient(115deg, #20243e, var(--brand));
 }
 .portal .batch {
 	display: flex;

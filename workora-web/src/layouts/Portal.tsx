@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import type { Summary } from "../services/baseApi";
 import { Brand } from "../components/Brand";
+import { ThemePicker, useTheme } from "../components/Theme";
+import { PageFinder } from "../components/PageFinder";
 import "./portal.css";
 
 export function navigation(rights: string[]) {
@@ -71,9 +73,7 @@ export function Portal({
 }) {
 	const { pathname } = useLocation();
 	const [compact, toggle] = useState(false);
-	const [theme, choose] = useState(
-		() => localStorage.getItem("workora.theme") ?? "system",
-	);
+	const { preference: theme } = useTheme();
 	const modal = useRef<HTMLDialogElement>(null);
 	const content = useRef<HTMLDivElement>(null);
 	const groups = navigation(summary.rights ?? []);
@@ -116,7 +116,7 @@ export function Portal({
 		<div
 			className={compact ? "portal compact" : "portal"}
 			data-theme={theme}
-			data-brand={summary.theme ?? "indigo"}
+			data-brand={summary.theme ?? "teal"}
 		>
 			<div className="rail">
 				<div className="rail-top">
@@ -156,18 +156,8 @@ export function Portal({
 					</button>
 					<Building2 className="org-icon" size={19} />
 					<b>{summary.company}</b>
-					<select
-						aria-label="Color theme"
-						value={theme}
-						onChange={(e) => {
-							choose(e.target.value);
-							localStorage.setItem("workora.theme", e.target.value);
-						}}
-					>
-						<option value="system">System</option>
-						<option value="light">Light</option>
-						<option value="dark">Dark</option>
-					</select>
+					<PageFinder pages={groups.flatMap((group) => group.items.map(([id,label]) => ({ id, label, section: group.label })))} />
+					<ThemePicker />
 					<Link aria-label="Open updates" to="/app/notifications">
 						<Bell size={19} />
 					</Link>

@@ -8,7 +8,8 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-022 | Core HRMS · monthly attendance and leave reviews, payroll warning | feature/WK-FE-022-core-hrms | Verified on branch, awaiting SIT approval | 23 backend, 20 frontend, 6 browser tests | — |
+| WK-FE-023 | Enterprise theme and navigation | feature/WK-FE-023-enterprise-ui | In development | Pending | — |
+| WK-FE-022 | Core HRMS · monthly attendance and leave reviews, payroll warning | feature/WK-FE-022-core-hrms | SIT f1443d7, signed-in checks pending | 23 backend, 20 frontend, 6 browser tests | — |
 | WK-FE-021 | DesignMotion portal and authentication screens | feature/WK-FE-021-dashboard | SIT 885e838, public checks passed | Lint, typecheck, build, 16 frontend and 16 browser tests. 15 screen states at 320, 390 and 1360px | — |
 | WK-FE-019 | Phase C attendance reporting | feature/WK-FE-019-phase-c | SIT 10a8878 · live | UI build, lint, 16 frontend and 14 browser tests | — |
 | WK-BG-002 | Retire Pages publishing | bugfix/WK-BG-002-retire-pages | SIT 9ce5e05, Pages did not run | actionlint and workflow checks | — |

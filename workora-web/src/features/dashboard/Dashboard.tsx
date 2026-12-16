@@ -1,3 +1,4 @@
+import { CalendarDays, Clock3, Plus } from "lucide-react";
 import { Overview } from "./Overview";
 import { Link } from "react-router-dom";
 
@@ -28,12 +29,16 @@ export function Dashboard({
 }) {
 	return (
 		<div className="overview home">
-			<div className="welcome">
-				<div>Workspace ID · {summary.workspace}</div>
-				<h1>{summary.company}</h1>
-				<Link className="quicklink" to="/app/services">
-					Employee self-service →
-				</Link>
+			<div className="workspace-heading">
+				<div>
+					<p>Workspace ID · {summary.workspace}</p>
+					<h1>{summary.company}</h1>
+				</div>
+				<div className="shortcuts">
+					<Link to="/app/attendance"><Clock3 size={17} aria-hidden="true"/>View shifts</Link>
+					<Link to="/app/leave"><CalendarDays size={17} aria-hidden="true"/>View leave</Link>
+					<Link className="request-link" to="/app/services"><Plus size={18} aria-hidden="true"/>Employee self-service</Link>
+				</div>
 			</div>
 			{summary.setupRequired && (
 				<section className="setup-message">

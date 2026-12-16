@@ -155,6 +155,11 @@ export function EmployeeList({
 					</select>
 				</label>
 			</div>
+			{(query || dept || status) && (
+				<button type="button" className="clear-directory" onClick={() => {
+					search(""); filter(""); change(""); go(0);
+				}}>Clear filters</button>
+			)}
 			<div className="table-wrap">
 				<table>
 					<thead>

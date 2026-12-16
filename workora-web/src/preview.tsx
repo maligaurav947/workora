@@ -6,7 +6,7 @@ import "./assets/theme.css";
 // Static public preview. No form, session provider or authentication client.
 export function Preview() {
 	return (
-		<WorkspaceLayout>
+		<WorkspaceLayout preview>
 			<section>
 				<h1>Welcome back</h1>
 				<p>Workora SIT preview · Sign-in is disabled.</p>

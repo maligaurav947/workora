@@ -1,20 +1,17 @@
 import type { ReactNode } from "react";
 import { Brand } from "../components/Brand";
-export function WorkspaceLayout({ children }: { children: ReactNode }) {
+import { ThemePicker } from "../components/Theme";
+export function WorkspaceLayout({ children, preview = false }: { children: ReactNode; preview?: boolean }) {
 	return (
 		<main className="auth-shell">
 			<aside>
 				<Brand />
 				<div>
-					<h2>
-						Work smarter.
-						<br />
-						Manage better.
-					</h2>
-					<span>Human resources management</span>
+					<h2>Your workday<br />in one place.</h2>
+					<span>Manage time, leave and employee requests across your workspace.</span>
 				</div>
 			</aside>
-			<article>{children}</article>
+			<article>{children}{!preview && <ThemePicker />}</article>
 		</main>
 	);
 }

@@ -6,6 +6,9 @@ import { Router } from "./app/router";
 import "./assets/theme.css";
 import { WorkspaceLayout } from "./layouts/WorkspaceLayout";
 import "./assets/interface.css";
+import { ThemeProvider } from "./components/Theme";
+import "./assets/enterprise.css";
+
 function Application() {
 	return useLocation().pathname.startsWith("/app/") ? (
 		<main className="dashboard">
@@ -22,7 +25,7 @@ if (root)
 	createRoot(root).render(
 		<Provider store={store}>
 			<BrowserRouter>
-				<Application />
+				<ThemeProvider><Application /></ThemeProvider>
 			</BrowserRouter>
 		</Provider>,
 	);

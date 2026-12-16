@@ -152,6 +152,8 @@ test("HR workspace navigation and directory for 100 employees", async ({
 			() => document.documentElement.scrollWidth <= innerWidth,
 		),
 	).toBeTruthy();
+	await directory.getByRole("button", {name:"Clear filters"}).click();
+	await expect(directory.getByText("100 of 100")).toBeVisible();
 	await visit("Attendance");
 	const report = page.getByRole("region", { name: "Monthly attendance" });
 	await expect(report).toContainText("7h 50m");
@@ -239,4 +241,52 @@ test("recruiter submits a typed internal hiring request", async ({ page }) => {
 		details: "New team",
 	});
 	await expect(page.getByText("Request submitted.")).toBeVisible();
+});
+
+test("appearance follows the device, persists and respects page permissions", async ({page}) => {
+	await page.route("**/api/v1/dashboard/summary", r => r.fulfill({json:{
+		company:"Example Studio", workspace:"demo", rights:[], announcements:[]
+	}}));
+	await page.route("**/api/v1/workforce/overview?*", r => r.fulfill({json:{
+		metrics:{}, departments:{}, holidays:[], publications:[]
+	}}));
+	await page.emulateMedia({colorScheme:"dark", reducedMotion:"reduce"});
+	await page.goto("/app/dashboard");
+	const picker = page.getByLabel("Color theme");
+	await expect(picker).toHaveValue("system");
+	const surface = page.locator(".portal-bar");
+	await expect(surface).toHaveCSS("background-color","rgb(21, 39, 53)");
+	await page.emulateMedia({colorScheme:"light"});
+	await expect(surface).toHaveCSS("background-color","rgb(255, 255, 255)");
+	await picker.selectOption("dark");
+	await page.reload();
+	await expect(surface).toHaveCSS("background-color","rgb(21, 39, 53)");
+	await page.keyboard.press("Control+k");
+	const finder = page.getByRole("dialog",{name:"Find a page"});
+	const input = finder.getByLabel("Search pages");
+	await expect(input).toBeFocused();
+	await expect(finder.getByRole("link",{name:/Reports/})).toHaveCount(0);
+	await input.fill("nonsense");
+	await expect(finder.getByText(/No pages found/)).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(finder).toBeHidden();
+	await page.getByRole("button",{name:"Find a page"}).click();
+	await expect(input).toHaveValue("");
+	await input.fill("documents");
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/app\/documents$/);
+	await expect(page.getByRole("heading",{name:"Documents"})).toBeVisible();
+});
+
+test("login and recovery use the same accessible theme", async ({page}) => {
+	await page.route("**/api/v1/dashboard/summary", r=>r.fulfill({status:401}));
+	await page.goto("/auth/login");
+	await page.getByLabel("Color theme").selectOption("light");
+	await page.getByRole("button",{name:"Forgot password?"}).click();
+	await expect(page.getByRole("heading",{name:"Forgot password?"})).toBeVisible();
+	await expect(page.locator(".auth-shell")).toHaveCSS("color","rgb(18, 45, 64)");
+	await page.getByLabel("Color theme").selectOption("dark");
+	await expect(page.locator(".auth-shell")).toHaveCSS("color","rgb(240, 246, 250)");
+	await page.getByText("Back to sign in").click();
+	await expect(page.getByLabel("Color theme")).toHaveValue("dark");
 });

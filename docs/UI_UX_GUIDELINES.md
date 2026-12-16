@@ -1,5 +1,5 @@
 # UI/UX guidelines and screen inventory
-Premium enterprise SaaS, responsive desktop/tablet/mobile, light/dark/system. Indigo #4F46E5, light background #F8FAFC, dark #0F172A, success #16A34A, warning #D97706, error #DC2626, Inter or accessible fallback, 8–12px radii, 256px expanded/72px collapsed sidebar, 64px header, 12-column responsive grid. These are design proposals, not fixed branding. WCAG 2.2 AA target; verify contrast, keyboard navigation, focus, labels, screen-reader announcements, reduced motion, responsive tables, non-color status indicators. Do not include sensitive data in global search or notification previews.
+Premium enterprise SaaS, responsive desktop/tablet/mobile, light/dark/system. Teal #006D68, light background #F3F6F8, dark #0C1822, success #16A34A, warning #D97706, error #DC2626, Inter or accessible fallback, 8–12px radii, 256px expanded/72px collapsed sidebar, 64px header, 12-column responsive grid. These are design proposals, not fixed branding. WCAG 2.2 AA target; verify contrast, keyboard navigation, focus, labels, screen-reader announcements, reduced motion, responsive tables, non-color status indicators. Do not include sensitive data in global search or notification previews.
 
 ## Screen inventory
 | Module | Screens | Count |
@@ -38,3 +38,11 @@ DataTable, PageHeader, EmployeeSelector, DepartmentSelector, StatusBadge, Approv
 ### WK-FE-017 · Workspace navigation
 
 The signed-in shell uses a 256px sidebar with a 72px collapsed option. At 920px and below a modal navigation menu replaces the rail. Theme choice follows the system unless light or dark is selected. Only the theme preference is persisted by the shell. Employee filtering and paging run in memory on the authorized directory response. No employee record or search term is stored in the URL. Verify search by ID, department and active status, paging, tab switching, direct reload, keyboard dismissal, theme persistence and permission-specific links before promotion.
+
+### WK-FE-023 · Portal appearance and page navigation
+
+Use the shared theme provider for authentication and signed-in routes. System follows device changes. Explicit light and dark selections override the device and sync between tabs when storage is available. Teal is the default action color. Retain saved indigo and plum company choices. Keep controls distinguishable in both modes and pair colored status indicators with labels.
+
+The page finder uses only the existing permission-filtered navigation. Ctrl+K or Command+K opens it, Escape closes it, and Enter navigates to the first match. Do not send search text to a server or put employee details in these results.
+
+Design references include [IBM Carbon color layers](https://carbondesignsystem.com/elements/color/overview/), [Carbon data tables](https://carbondesignsystem.com/components/data-table/usage/) and [Fluent UI theme construction](https://github.com/microsoft/fluentui/blob/master/packages/tokens/src/utils/createDarkTheme.ts).
