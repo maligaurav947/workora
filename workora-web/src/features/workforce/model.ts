@@ -10,7 +10,15 @@ export type Employee = Named & {
 		version: string;
 	};
 };
+export type PendingReview = {
+	employeeId: string;
+	kind: "Correction" | "Overtime" | "Leave";
+	count: number;
+	oldest: string;
+};
 export type State = {
+	reviewQueue?: PendingReview[] | null;
+	payrollBlockedByRequests?: boolean;
 	rights: string[];
 	sharedBirthday?: number | null;
 	uploads?: boolean;

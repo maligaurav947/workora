@@ -54,7 +54,9 @@ test("HR workspace navigation and directory for 100 employees", async ({
 						},
 					},
 				],
-				requests: [],
+				reviewQueue: [{employeeId:"2",kind:"Overtime",oldest:"2026-01-12",count:1}],
+				requests: new URL(r.request().url()).searchParams.get("employeeId")==="2"
+					? [{id:"overtime",kind:"Overtime",day:"2026-01-12",status:"Pending",minutes:30,canReview:true}] : [],
 				types: [],
 				holidays: [],
 				calendar: [],
@@ -155,6 +157,10 @@ test("HR workspace navigation and directory for 100 employees", async ({
 	await expect(report).toContainText("7h 50m");
 	await report.getByLabel("Show shifts").selectOption("open");
 	await expect(report).toContainText("0 of 1 shifts");
+	await page.getByText("Pending reviews · 1").click();
+	await page.getByLabel("Find a pending review").fill("overtime");
+	await page.getByRole("button", { name: /Review Overtime for Member 2 ·/ }).click();
+	await expect(page.locator('[data-review="Overtime"]')).toBeFocused();
 	await visit("Reports");
 	await expect(
 		page.getByRole("link", { name: "Download Excel" }),

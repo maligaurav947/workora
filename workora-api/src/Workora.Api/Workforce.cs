@@ -58,6 +58,20 @@ internal sealed partial class Workforce(PlatformDb db, IHttpContextAccessor acce
         var types = await Rows<LeaveType>().OrderBy(x => x.Name).ToListAsync();
         var holidays = await Rows<Holiday>().Where(x => x.Day >= start && x.Day < end).OrderBy(x => x.Day).ToListAsync();
         var requests = await For<Request>(id).Where(x => x.Day >= start && x.Day < end).OrderBy(x => x.Day).ToListAsync();
+        // Return only the counts and dates a reviewer needs to find the next profile.
+        var attendanceReview = Can("attendance.manage");
+        var leaveReview = Can("leave.manage");
+        var reviewQueue = attendanceReview || leaveReview
+            ? await (from pending in Rows<Request>()
+                     join worker in Rows<Employee>() on pending.EmployeeId equals worker.Id
+                     where worker.Active && worker.UserId != Actor && pending.CreatedBy != Actor
+                         && pending.Day >= start && pending.Day < end && pending.Status == "Pending"
+                         && ((leaveReview && pending.Kind == "Leave") ||
+                             (attendanceReview && (pending.Kind == "Correction" || pending.Kind == "Overtime")))
+                     group pending by new { pending.EmployeeId, pending.Kind } into items
+                     select new { items.Key.EmployeeId, items.Key.Kind, count = items.Count(), oldest = items.Min(x => x.Day) })
+                .OrderBy(x => x.oldest).ThenBy(x => x.EmployeeId).ThenBy(x => x.Kind).ToListAsync()
+            : null;
         var shifts = await For<WorkShift>(id).Where(x => x.Day >= start && x.Day < end).OrderBy(x => x.Day).ToListAsync();
         var ids = shifts.Select(x => x.Id).ToArray();
         var punches = await For<Punch>(id).Where(x => ids.Contains(x.ShiftId)).OrderBy(x => x.AtUtc).ToListAsync();
@@ -73,6 +87,9 @@ internal sealed partial class Workforce(PlatformDb db, IHttpContextAccessor acce
         {
             rights,
             own,
+            reviewQueue,
+            payrollBlockedByRequests = Can("payroll.prepare") && !own && person != null &&
+                requests.Any(x => x.Status == "Pending"),
             sharedBirthday = own ? person?.SharedBirthday : null,
             org,
             docs,

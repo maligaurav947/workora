@@ -366,3 +366,9 @@ Under `/api/v1/workforce`, use the existing session, workspace and request prote
 POST `/api/v1/requests` with a new UUID id, details (business justification), jobTitle (1–120 trimmed characters) and headcount (positive integer). Both hiring fields are required together. Omit both for a general request. Identical retries return 204 and conflicting reuse returns 409. The company permission recruitment.request permits hiring submissions.
 
 GET `/api/v1/employee-services` returns canRequestHiring and distinguishes requisitions in requests, inbox and notifications. Only recruitment.review allows reviewing hiring requests via the existing approve and reject routes. The company review rule is captured at submission. A requester cannot decide their own request and dual approval requires distinct reviewers. Approval creates no public listing.
+
+### WK-FE-022 · Monthly workforce reviews
+
+GET `/api/v1/workforce` includes reviewQueue for the selected month across the current company. The list is null without review access. Each group contains employeeId, kind, count and oldest work date. Only active employees other than the reviewer are included. Requests created by the reviewer are excluded. Attendance managers see corrections and overtime. Leave managers see leave. Selecting a group loads the employee for the existing individual decision process. No bulk decisions are made.
+
+payrollBlockedByRequests flags outstanding requests for the selected employee and month only for authorized payroll preparers working on another employee. It does not reveal the request type or reason. The payroll command still validates the current state.

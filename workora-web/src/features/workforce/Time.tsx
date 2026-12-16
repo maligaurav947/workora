@@ -33,7 +33,7 @@ function Requests({
 			<h3>Requests</h3>
 			{rows.length === 0 && <p>No requests this month.</p>}
 			{rows.map((r) => (
-				<div className="entry" key={r.id}>
+				<div className="entry" key={r.id} tabIndex={-1} data-review={r.canReview && r.status === "Pending" ? r.kind : undefined}>
 					<b>
 						{r.day} · {r.kind} · {r.status}
 					</b>

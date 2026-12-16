@@ -8,10 +8,11 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-021 | DesignMotion portal and authentication screens | feature/WK-FE-021-dashboard | Approved for SIT, live checks pending | Lint, typecheck, build, 16 frontend and 16 browser tests. 15 screen states at 320, 390 and 1360px | — |
+| WK-FE-022 | Core HRMS · monthly attendance and leave reviews, payroll warning | feature/WK-FE-022-core-hrms | Branch verification pending | See M03–M05 | — |
+| WK-FE-021 | DesignMotion portal and authentication screens | feature/WK-FE-021-dashboard | SIT 885e838, public checks passed | Lint, typecheck, build, 16 frontend and 16 browser tests. 15 screen states at 320, 390 and 1360px | — |
 | WK-FE-019 | Phase C attendance reporting | feature/WK-FE-019-phase-c | SIT 10a8878 · live | UI build, lint, 16 frontend and 14 browser tests | — |
-| WK-BG-002 | Retire Pages publishing | bugfix/WK-BG-002-retire-pages | Awaiting SIT approval and Pages admin change | actionlint and workflow checks | — |
-| WK-BG-001 | SIT build and database setup visibility | bugfix/WK-BG-001-sit-workflow | Local verification passed, awaiting SIT approval | actionlint, 7 summary cases, scripts/verify.sh (14 UI + 23 API tests), EF drift check | — |
+| WK-BG-002 | Retire Pages publishing | bugfix/WK-BG-002-retire-pages | SIT 9ce5e05, Pages did not run | actionlint and workflow checks | — |
+| WK-BG-001 | SIT build and database setup visibility | bugfix/WK-BG-001-sit-workflow | SIT 82ca699, build passed | actionlint, 7 summary cases, scripts/verify.sh (14 UI + 23 API tests), EF drift check | — |
 | WK-FE-018 | Phase B existing module improvements | PR #6 | SIT 0b84745, signed-in verification pending | 23 backend, 14 frontend and 14 browser checks | — |
 | WK-FE-020 | Phase D internal hiring requisitions | feature/WK-FE-020-phase-d | SIT 10a8878 · migration applied, live signed-in verification pending | 23 backend, 14 UI, 16 browser tests, EF drift check | — |
 | WK-FE-017 | HRMS workspace and module navigation | PR #5 | Merged into SIT at dc34ac1 | 23 backend, 10 frontend and 14 browser checks | — |
@@ -330,3 +331,10 @@ API checks passed using dotnet build --no-restore -m:1 and dotnet test --no-buil
 - [ ] Confirm leave scheduling and statutory payroll rules before automating postings or calculating live payroll.
 
 Local verification uses an isolated PostgreSQL database and browser fixtures. The 100-person directory is simulated. These tests do not import or update hosted employees.
+
+### WK-FE-022 · Monthly reviews (M03–M05)
+
+- [ ] Verify role-specific queues, monthly filtering, removal after decisions and tenant isolation.
+- [ ] Verify the payroll preparation warning clears after outstanding requests are decided.
+- [ ] Test the employee shortcut and focus on desktop and mobile before promotion.
+- [ ] Confirm leave automation, overtime and statutory policies before implementing automatic financial changes.

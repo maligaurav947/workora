@@ -1,3 +1,4 @@
+import { ReviewQueue } from "./ReviewQueue";
 import { PageHeading } from "../../components/PageHeading";
 import { Letter } from "./Letter";
 import { Batch, Intake } from "./Batch";
@@ -365,7 +366,17 @@ export function Workforce({ tab }: { tab: number }) {
 	};
 	const target = useRef<HTMLDivElement>(null);
 	const jump = useRef(false);
+	const reviewKind = useRef("");
+	function focusReview(kind: string) {
+		const row = target.current?.querySelector<HTMLElement>(`[data-review="${kind}"]`) ?? target.current;
+		row?.focus();
+		row?.scrollIntoView({ block: "center" });
+	}
 	useEffect(() => {
+		if (data && reviewKind.current) {
+			focusReview(reviewKind.current);
+			reviewKind.current = "";
+		}
 		if (data && jump.current) {
 			target.current?.focus();
 			target.current?.scrollIntoView({ block: "start" });
@@ -438,6 +449,19 @@ export function Workforce({ tab }: { tab: number }) {
 								}
 							}}
 						/>
+					)}
+					{!loading && (tab === 1 || tab === 2) && (
+						<ReviewQueue key={tab} data={data} leave={tab === 2} open={(employee, kind) => {
+							notify("");
+							if (employee === data.employeeId) focusReview(kind);
+							else {
+								reviewKind.current = kind;
+								select(employee);
+							}
+						}} />
+					)}
+					{!loading && tab === 3 && data.payrollBlockedByRequests && (
+						<p role="status">Payroll preparation is blocked for this employee. Resolve pending workforce requests for the selected month first.</p>
 					)}
 					{tab !== 0 && data.employees.length > 0 && (
 						<label className="picker">

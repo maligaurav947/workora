@@ -130,12 +130,27 @@ public sealed class WorkforceTests
         Assert.Equal(204, await Send(employee, "request", new { employeeId, day = "2025-05-01", kind = "Correction", minutes = 480 }));
         var leave = await Task.WhenAll(new[] { "2025-05-02", "2025-05-04" }.Select(day => Send(employee, "request", new { employeeId, day, kind = "Leave", typeId })));
         Assert.Equal(new[] { 204, 400 }, leave.Order().ToArray());
+        using var leaveOnly = await Client("leaveOnly", "leave.manage");
+        using var attendanceOnly = await Client("attendanceOnly", "attendance.manage");
+        using var outside = await Client("outside", "leave.manage,attendance.manage", true);
+        async Task<JsonElement> Queue(HttpClient client) => (await Read(client)).GetProperty("reviewQueue");
+        Assert.Equal(2, (await Queue(manager)).GetArrayLength());
+        Assert.Equal("Leave", Assert.Single((await Queue(leaveOnly)).EnumerateArray()).GetProperty("kind").GetString());
+        Assert.Equal("Correction", Assert.Single((await Queue(attendanceOnly)).EnumerateArray()).GetProperty("kind").GetString());
+        Assert.Equal(0, (await Queue(outside)).GetArrayLength());
+        Assert.Equal(JsonValueKind.Null, (await Queue(employee)).ValueKind);
+        Assert.Equal(JsonValueKind.Null, (await Queue(maker)).ValueKind);
+        Assert.True((await maker.GetFromJsonAsync<JsonElement>($"?month=2025-05-01&employeeId={employeeId}")).GetProperty("payrollBlockedByRequests").GetBoolean());
+        Assert.False((await Read(manager)).GetProperty("payrollBlockedByRequests").GetBoolean());
+        Assert.Equal(0, (await manager.GetFromJsonAsync<JsonElement>("?month=2025-04-01")).GetProperty("reviewQueue").GetArrayLength());
         foreach (var r in (await Read(manager)).GetProperty("requests").EnumerateArray())
         {
             var review = new { employeeId, id = r.GetProperty("id"), day = r.GetProperty("day"), typeId = r.GetProperty("typeId"), status = "Approved" };
             Assert.Equal(403, await Send(employee, "review", review));
             Assert.Equal(204, await Send(manager, "review", review));
         }
+        Assert.Equal(0, (await Queue(manager)).GetArrayLength());
+        Assert.False((await maker.GetFromJsonAsync<JsonElement>($"?month=2025-05-01&employeeId={employeeId}")).GetProperty("payrollBlockedByRequests").GetBoolean());
         var now = DateTimeOffset.UtcNow;
 
         var near = now.AddMinutes(-20);
