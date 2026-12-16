@@ -3,7 +3,7 @@ import { PageHeading } from "../../components/PageHeading";
 import { Letter } from "./Letter";
 import { Batch, Intake } from "./Batch";
 import { EmployeeList } from "./EmployeeList";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { Action, Field, request } from "../administration/Controls";
@@ -367,11 +367,11 @@ export function Workforce({ tab }: { tab: number }) {
 	const target = useRef<HTMLDivElement>(null);
 	const jump = useRef(false);
 	const reviewKind = useRef("");
-	function focusReview(kind: string) {
+	const focusReview = useCallback((kind: string) => {
 		const row = target.current?.querySelector<HTMLElement>(`[data-review="${kind}"]`) ?? target.current;
 		row?.focus();
 		row?.scrollIntoView({ block: "center" });
-	}
+	}, []);
 	useEffect(() => {
 		if (data && reviewKind.current) {
 			focusReview(reviewKind.current);
@@ -382,7 +382,7 @@ export function Workforce({ tab }: { tab: number }) {
 			target.current?.scrollIntoView({ block: "start" });
 			jump.current = false;
 		}
-	}, [data]);
+	}, [data, focusReview]);
 	const View = [Directory, Attendance, Leave, Payroll][tab];
 	return (
 		<div className="overview workforce">

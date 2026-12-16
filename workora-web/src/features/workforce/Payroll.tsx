@@ -227,7 +227,7 @@ export function Payroll({ data, send, month }: Props) {
 						<Money name="basic" label="Monthly basic" />
 						<Money name="allowance" label="Monthly allowance" />
 					</Action>
-					{salary && (
+					{salary && !data.payrollBlockedByRequests && (
 						<>
 							<h2>Prepare payslip</h2>
 							<p>
