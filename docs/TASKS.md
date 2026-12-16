@@ -8,7 +8,7 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-023 | Enterprise theme and navigation | feature/WK-FE-023-enterprise-ui | In development | Pending | — |
+| WK-FE-023 | Enterprise theme and navigation | feature/WK-FE-023-enterprise-ui | Verified on branch, awaiting SIT approval | 23 backend, 20 frontend and 12 browser tests | — |
 | WK-FE-022 | Core HRMS · monthly attendance and leave reviews, payroll warning | feature/WK-FE-022-core-hrms | SIT f1443d7, signed-in checks pending | 23 backend, 20 frontend, 6 browser tests | — |
 | WK-FE-021 | DesignMotion portal and authentication screens | feature/WK-FE-021-dashboard | SIT 885e838, public checks passed | Lint, typecheck, build, 16 frontend and 16 browser tests. 15 screen states at 320, 390 and 1360px | — |
 | WK-FE-019 | Phase C attendance reporting | feature/WK-FE-019-phase-c | SIT 10a8878 · live | UI build, lint, 16 frontend and 14 browser tests | — |
@@ -344,3 +344,12 @@ Local verification uses an isolated PostgreSQL database and browser fixtures. Th
 [Branch verification](https://github.com/maligaurav947/workora/actions/runs/49838770757) passed at daba56c. The verification script ran frontend lint, type checks, unit and component tests, production build, desktop and mobile portal checks with mocked responses, API build and tests with disposable PostgreSQL, and EF model drift validation. No migration is required.
 
 Next step after approval is a direct SIT merge and signed-in testing with separate attendance, leave and payroll roles. Employee lifecycle, automated leave processing and statutory payroll remain open.
+
+### WK-FE-023 · Enterprise theme and navigation
+
+- [x] Apply shared System, Light and Dark modes across authentication and portal pages. Use teal by default and honor saved company branding.
+- [x] Add keyboard page search restricted to role-visible destinations, dashboard shortcuts and a directory filter reset.
+- [x] Verify responsive page widths, appearance changes, persistence, keyboard dismissal, company accents and role filtering with synthetic browser fixtures.
+- [ ] After approval, merge directly to SIT and verify the deployed revision and signed-in workflows.
+
+[GitHub Actions](https://github.com/maligaurav947/workora/actions/runs/49841250300) passed frontend lint with a selector-order warning, type checking, production build, 20 frontend tests, 12 browser tests and 23 backend tests including disposable PostgreSQL. Nine sampled color pairs exceeded 4.5:1. Visual inspection and a comprehensive accessibility review remain pending. No migration is needed.

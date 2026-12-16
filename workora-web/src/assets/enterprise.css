@@ -63,7 +63,6 @@
 	}
 	.workora .shortcuts .request-link { color: white; background: var(--brand); border-color: transparent; }
 
-	.workora .auth-shell aside strong svg { color: #73e0cc; }
 	/* Keep navigation visually separate from the active task. */
 	.workora .portal :is(.rail, dialog[aria-label="Workspace menu"]) {
 		background: var(--navy);
@@ -76,6 +75,7 @@
 	}
 	.workora .rail-top strong { font-size: 1.375rem; letter-spacing: -.04em; }
 	.workora .rail-top strong svg { width: 29px; color: #6edbc5; }
+	.workora .auth-shell aside strong svg { color: #73e0cc; }
 	.workora .rail-top button { border-color: #4c6576; }
 	.workora .portal nav[aria-label="Main navigation"] a { min-height: 44px; color: #d7e4ee; }
 	.workora .portal nav[aria-label="Main navigation"] a.selected {
