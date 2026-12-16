@@ -37,16 +37,21 @@ export function PageFinder({ pages }: { pages: Page[] }) {
 				<input ref={input} type="search" aria-label="Search pages" placeholder="Search pages" value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					onKeyDown={(e) => {
+						if (e.key === "Escape") {
+							e.preventDefault();
+							dialog.current?.close();
+							return;
+						}
 						if (e.key === "Enter" && matches[0] && !e.nativeEvent.isComposing) {
 							e.preventDefault();
 							dialog.current?.close();
-							navigate("/app/" + matches[0].id);
+							navigate(`/app/${matches[0].id}`);
 						}
 					}} />
 				<button type="button" aria-label="Close page finder" onClick={() => dialog.current?.close()}><X size={18}/></button>
 			</div>
 			<p role="status">{matches.length ? "Select a page or press Enter for the first result." : "No pages found. Try another name."}</p>
-			{matches.map(({id,label,section}) => <Link key={id} to={"/app/"+id} onClick={() => dialog.current?.close()}>
+			{matches.map(({id,label,section}) => <Link key={id} to={`/app/${id}`} onClick={() => dialog.current?.close()}>
 				{label}<span>{section}</span><ArrowRight size={16} aria-hidden="true" />
 			</Link>)}
 		</dialog>

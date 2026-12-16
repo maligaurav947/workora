@@ -292,18 +292,6 @@
 		display: block;
 	}
 }
-.portal .welcome {
-	padding: 24px 32px;
-}
-.portal .welcome h1 {
-	font-size: clamp(26px, 3vw, 36px);
-	margin: 4px 0 10px;
-}
-.portal .welcome .quicklink {
-	color: white;
-	text-decoration: underline;
-	text-underline-offset: 4px;
-}
 .portal .setup-message {
 	margin-top: 18px;
 	border-left: 4px solid var(--accent);
@@ -318,9 +306,6 @@
 	min-width: 0;
 }
 @media (max-width: 600px) {
-	.portal .welcome {
-		padding: 20px 20px 54px;
-	}
 	.portal .figures {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}

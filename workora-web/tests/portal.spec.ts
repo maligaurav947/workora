@@ -290,3 +290,33 @@ test("login and recovery use the same accessible theme", async ({page}) => {
 	await page.getByText("Back to sign in").click();
 	await expect(page.getByLabel("Color theme")).toHaveValue("dark");
 });
+
+test("all workspace routes fit a narrow or desktop viewport and preserve company color", async ({ page }, info) => {
+	const mobile = info.project.name === "mobile";
+	if (mobile) await page.setViewportSize({width:320,height:760});
+	const rights = ["employees.manage","leave.manage","attendance.manage","payroll.prepare","recruitment.request","requests.review","company.edit"];
+	const company = "North Coast International Engineering Services";
+	await page.route("**/api/v1/**", (route) => {
+		const path = new URL(route.request().url()).pathname.split("/").pop();
+		const responses:Record<string,unknown> = {
+			summary:{company,workspace:"demo",theme:"plum",rights,announcements:[]},
+			overview:{metrics:{"Active employees now":100},departments:{Engineering:100},holidays:[],publications:[],canExport:true},
+			administration:{secure:true,rights,legalName:company,theme:"plum",items:[],roles:[],users:[],permissions:[]},
+			profile:{displayName:"Demo",email:"demo@example.test",emailConfirmed:true,twoFactorEnabled:true},
+			sessions:[],
+			"employee-services":{canRequestHiring:true,requests:[],inbox:[],notifications:[],report:[],from:"2026-01-01",to:"2026-01-31"},
+			workforce:{rights,employees:[{name:"Demo Employee",id:"1",code:"EMP-001",active:true,joined:"2025-01-01"}],employeeId:"1",docs:[],history:[],org:[],shifts:[],requests:[],types:[],holidays:[],calendar:[],report:[],reviewQueue:[]},
+		};
+		return route.fulfill({json:responses[path ?? ""] ?? []});
+	});
+	for (const route of ["dashboard","employees","attendance","leave","payroll","documents","reports","services","notifications","settings","profile"]) {
+		await page.goto("/app/"+route);
+		await expect(page.locator(".portal-content h1").first()).toBeVisible();
+		await expect(page.getByText(/Loading (profile|workforce|overview|requests|settings|updates)…/)).toHaveCount(0);
+		if(route === "services") await page.getByLabel("Request type").selectOption("hiring");
+		if(route === "profile") await page.getByRole("button",{name:"Change password"}).click();
+		await expect(page.locator(".portal")).toHaveAttribute("data-brand","plum");
+		expect(await page.locator(".portal").evaluate(el=>getComputedStyle(el).getPropertyValue("--brand").trim().toLowerCase())).toBe("#833a76");
+		expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),route).toBeTruthy();
+	}
+});
