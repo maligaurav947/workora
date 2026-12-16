@@ -8,7 +8,6 @@
 	color: light-dark(#122d40,#f0f6fa);
 	font: 1rem system-ui;
 }
-.sk-boot .sk-card { width: min(85vw, 25rem); }
 .sk-boot a { color: inherit; animation: show-reload 8s step-end both; }
 @keyframes show-reload { from { visibility: hidden; } to { visibility: visible; } }
 .sk { min-width: 0; width: 100%; grid-column: 1 / -1; }
@@ -33,6 +32,7 @@
 	border: 1px solid var(--border,light-dark(#dbe4e9,#36505f));
 	border-radius: 16px;
 }
+.sk-boot .sk-card { width: min(85vw, 25rem); }
 .sk-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .sk-lines { flex: 1; gap: .6rem; }
 .sk-row { display: flex; gap: 1rem; align-items: center; }
@@ -60,8 +60,8 @@
 	pointer-events: none;
 }
 .skyline[data-state="pending"] { height: 30%; background: #24475b; border-radius: 1rem 1rem 0 0; }
-.skyline[data-state="pending"] img { opacity: 0; }
 .skyline img { width: 100%; display: block; }
+.skyline[data-state="pending"] img { opacity: 0; }
 @media (max-width: 760px) {
 	.auth-shell .skyline { width: 48%; }
 	.sk-metrics { gap: .5rem; }

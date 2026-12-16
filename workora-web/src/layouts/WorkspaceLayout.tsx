@@ -8,7 +8,7 @@ export function WorkspaceLayout({ children, preview = false }: { children: React
 			<aside>
 				<Brand />
 				{art !== "failed" && (
-					<picture className="skyline" aria-hidden="true" data-state={art}>
+					<picture className="skyline" data-state={art}>
 						<img src={`${import.meta.env.BASE_URL}workora-city.svg`} alt=""
 							onLoad={() => setArt("ready")} onError={() => setArt("failed")} />
 					</picture>
