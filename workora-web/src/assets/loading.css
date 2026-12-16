@@ -1,0 +1,78 @@
+/* Shared with the static shell so the first paint does not depend on React. */
+.sk-boot {
+	color-scheme: light dark;
+	display: grid;
+	place-content: center;
+	min-height: 100svh;
+	background: light-dark(#f3f6f8,#0c1822);
+	color: light-dark(#122d40,#f0f6fa);
+	font: 1rem system-ui;
+}
+.sk-boot .sk-card { width: min(85vw, 25rem); }
+.sk-boot a { color: inherit; animation: show-reload 8s step-end both; }
+@keyframes show-reload { from { visibility: hidden; } to { visibility: visible; } }
+.sk { min-width: 0; width: 100%; grid-column: 1 / -1; }
+.dashboard > .sk-workspace { max-width: 74rem; margin-inline: auto; padding: 5vw; }
+.sk-form { max-width: 27rem; margin-inline: auto; }
+.sk .sk-label {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.sk-body, .sk-card, .sk-lines, .sk-metrics {
+	display: grid;
+	gap: 1rem;
+	min-width: 0;
+}
+.sk-card {
+	padding: clamp(14px, 2vw, 24px);
+	background: var(--surface,light-dark(white,#152735));
+	border: 1px solid var(--border,light-dark(#dbe4e9,#36505f));
+	border-radius: 16px;
+}
+.sk-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.sk-lines { flex: 1; gap: .6rem; }
+.sk-row { display: flex; gap: 1rem; align-items: center; }
+.sk i {
+	display: block;
+	background: color-mix(in srgb, currentColor 15%, transparent);
+	height: .8rem;
+	border-radius: .45rem;
+}
+.sk-lines i:first-child { width: 55%; height: 1rem; }
+.sk-lines i:last-child { width: 83%; }
+.sk .sk-avatar, .sk .sk-mark { width: 2.4rem; height: 2.4rem; }
+.sk .sk-avatar { border-radius: 50%; }
+.sk .sk-heading { width: 38%; height: 1.4rem; }
+.sk .sk-badge { width: 18%; height: 1.6rem; }
+.sk .sk-field, .sk .sk-submit { height: 3rem; }
+.sk .sk-submit { background: color-mix(in srgb, var(--accent,#16897c) 28%, transparent); }
+.sk .sk-chart { height: 8rem; }
+.auth-shell aside { position: relative; isolation: isolate; overflow: hidden; }
+.auth-shell .skyline {
+	position: absolute;
+	inset: auto 0 0 auto;
+	width: 100%;
+	z-index: -1;
+	pointer-events: none;
+}
+.skyline[data-state="pending"] { height: 30%; background: #24475b; border-radius: 1rem 1rem 0 0; }
+.skyline[data-state="pending"] img { opacity: 0; }
+.skyline img { width: 100%; display: block; }
+@media (max-width: 760px) {
+	.auth-shell .skyline { width: 48%; }
+	.sk-metrics { gap: .5rem; }
+}
+@media (min-width: 900px) {
+	.sk-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); }
+	:is(.sk-dashboard,.sk-reports) .sk-body { grid-template-columns: 3fr 2fr; }
+	.sk-metrics { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+	.sk-body, .skyline[data-state="pending"] { animation: sk-pulse 1.5s ease-in-out infinite alternate; }
+}
+@keyframes sk-pulse { from { opacity: .62; } to { opacity: 1; } }
+@media print { .sk { display: none; } }

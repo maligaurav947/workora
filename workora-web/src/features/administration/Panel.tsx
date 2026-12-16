@@ -1,3 +1,4 @@
+import { Skeleton } from "../../components/Skeleton";
 import { PageHeading } from "../../components/PageHeading";
 import { useEffect, useState } from "react";
 import { Action, Field, request } from "./Controls";
@@ -40,6 +41,7 @@ function Audit() {
 	const [error, setError] = useState(false);
 	useEffect(() => {
 		let active = true;
+		if (error) return;
 		request<Event[]>(`${admin}audit?page=${page}`)
 			.then((rows) => {
 				if (active) setEvents(rows);
@@ -50,9 +52,9 @@ function Audit() {
 		return () => {
 			active = false;
 		};
-	}, [page]);
-	if (error) return <small role="alert">Audit log unavailable.</small>;
-	if (!events) return <p role="status">Loading audit events…</p>;
+	}, [page, error]);
+	if (error) return <><small role="alert">Audit log unavailable.</small><button type="button" onClick={() => setError(false)}>Retry</button></>;
+	if (!events) return <Skeleton label="Loading audit events…" layout="table" />;
 	return (
 		<>
 			<h2>Audit log</h2>
@@ -188,7 +190,7 @@ export function Panel({
 					</button>
 				</>
 			) : !o || !data ? (
-				<p role="status">Loading settings…</p>
+				<Skeleton label="Loading settings…" layout="form" />
 			) : (
 				<>
 					<p>{o.legalName}</p>

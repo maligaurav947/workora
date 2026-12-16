@@ -1,3 +1,4 @@
+import { Skeleton } from "../components/Skeleton";
 import { PageHeading } from "../components/PageHeading";
 import { Portal } from "../layouts/Portal";
 import { Overview } from "../features/dashboard/Overview";
@@ -31,7 +32,7 @@ export function Router() {
 	const [recover, setRecover] = useState(false);
 	const [changing, setChanging] = useState(false);
 	const [notice, setNotice] = useState("");
-	if (isFetching && !data) return <p role="status">Checking your session…</p>;
+	if (isFetching && !data) return <Skeleton label="Checking your session…" layout={pathname.startsWith("/app/") ? "workspace" : "form"} />;
 	if (error && (!("status" in error) || error.status !== 401))
 		return (
 			<section>
@@ -94,7 +95,7 @@ export function Router() {
 							key={page}
 							path={`/app/${page}`}
 							element={
-								<Suspense fallback={<p role="status">Loading workforce…</p>}>
+								<Suspense fallback={<Skeleton label="Loading workforce…" layout="table" />}>
 									<Workforce tab={i % 4} />
 								</Suspense>
 							}

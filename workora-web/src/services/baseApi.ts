@@ -11,6 +11,7 @@ export type Summary = {
 };
 export const api = createApi({
 	baseQuery: fetchBaseQuery({
+		timeout: 60000,
 		baseUrl: "/api/v1/",
 		headers: { "X-Workora": "web" },
 	}),

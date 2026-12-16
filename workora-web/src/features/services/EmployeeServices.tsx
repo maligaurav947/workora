@@ -1,3 +1,4 @@
+import { Skeleton } from "../../components/Skeleton";
 import { PageHeading } from "../../components/PageHeading";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -136,9 +137,9 @@ export function EmployeeServices({
 				<Link to="/app/dashboard">← Dashboard</Link>
 				<PageHeading title="Notification center" />
 				{error ? (
-					<p role="alert">Unable to load notifications.</p>
+					<><p role="alert">Unable to load notifications.</p><button type="button" disabled={isFetching} onClick={() => refetch()}>Retry</button></>
 				) : (
-					(notifications ?? <p role="status">Loading updates…</p>)
+					(notifications ?? <Skeleton label="Loading updates…" layout="list" />)
 				)}
 				<p role="status">{message}</p>
 			</div>
@@ -166,7 +167,7 @@ export function EmployeeServices({
 						: "Could not load requests. Refresh or sign in again."}
 				</p>
 			) : !data ? (
-				<p role="status">Loading requests…</p>
+				<Skeleton label="Loading requests…" layout="table" />
 			) : (
 				<>
 					{data.settings && (

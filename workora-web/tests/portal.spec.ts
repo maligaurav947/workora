@@ -320,3 +320,52 @@ test("all workspace routes fit a narrow or desktop viewport and preserve company
 		expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),route).toBeTruthy();
 	}
 });
+
+test("session and illustration load independently with reduced motion", async ({page}) => {
+	await page.emulateMedia({reducedMotion:"reduce",colorScheme:"dark"});
+	const session = Promise.withResolvers<void>();
+	const image = Promise.withResolvers<void>();
+	await page.route("**/api/v1/dashboard/summary", async r => {
+		await session.promise;
+		await r.fulfill({status:401});
+	});
+	await page.route("**/workora-city.svg", async r => {
+		await image.promise;
+		await r.abort();
+	});
+	await page.goto("/auth/login",{waitUntil:"domcontentloaded"});
+	await expect(page.locator(".sk-form .sk-field").first()).toBeVisible();
+	await expect(page.locator(".sk-body")).toHaveCSS("animation-name","none");
+	await expect(page.locator(".skyline[data-state=pending]")).toBeVisible();
+	session.resolve();
+	await expect(page.getByLabel("Workspace ID")).toBeVisible();
+	await expect(page.locator(".sk")).toHaveCount(0);
+	image.resolve();
+	await expect(page.locator(".skyline")).toHaveCount(0);
+	await expect(page.getByText("Workora",{exact:true})).toBeVisible();
+});
+
+test("report skeleton clears on failure and empty retry", async ({page}) => {
+	const response = Promise.withResolvers<void>();
+	await page.route("**/api/v1/dashboard/summary", r=>r.fulfill({json:{
+		company:"Demo",workspace:"demo",rights:[],announcements:[]
+	}}));
+	let failed = false;
+	await page.route("**/api/v1/workforce/overview?*", async r=>{
+		await response.promise;
+		if (!failed) {
+			failed = true;
+			return r.fulfill({status:503});
+		}
+		return r.fulfill({json:{metrics:{},departments:{},holidays:[],publications:[]}});
+	});
+	await page.goto("/app/reports");
+	await expect(page.locator(".sk-reports .sk-chart")).toBeVisible();
+	expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+	response.resolve();
+	await expect(page.getByRole("alert")).toContainText("unavailable");
+	await expect(page.locator(".sk")).toHaveCount(0);
+	await page.getByRole("button",{name:"Retry"}).click();
+	await expect(page.getByText(/Workforce reports require/)).toBeVisible();
+	await expect(page.locator(".sk")).toHaveCount(0);
+});

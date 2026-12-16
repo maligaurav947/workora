@@ -1,3 +1,4 @@
+import { Skeleton } from "../../components/Skeleton";
 import { ReviewQueue } from "./ReviewQueue";
 import { PageHeading } from "../../components/PageHeading";
 import { Letter } from "./Letter";
@@ -431,7 +432,7 @@ export function Workforce({ tab }: { tab: number }) {
 					</button>
 				</section>
 			) : !data ? (
-				<p role="status">Loading workforce…</p>
+				<Skeleton label="Loading workforce…" layout="table" />
 			) : (
 				<>
 					{!loading && <Batch key={tab} data={data} send={send} tab={tab} />}
@@ -484,7 +485,7 @@ export function Workforce({ tab }: { tab: number }) {
 					{message && <p role="status">{message}</p>}
 					<div ref={target} tabIndex={-1} className="workgrid">
 						{loading ? (
-							<p role="status">Loading profile…</p>
+							<Skeleton label="Loading profile…" layout="profile" />
 						) : tab !== 0 && !data.employeeId ? (
 							<div>
 								<p>Select an employee profile first.</p>

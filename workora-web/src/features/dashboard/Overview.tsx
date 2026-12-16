@@ -1,3 +1,4 @@
+import { Skeleton } from "../../components/Skeleton";
 import { Highlights, OtherMetrics } from "./Highlights";
 import { useEffect, useState } from "react";
 import { Action, Field, request } from "../administration/Controls";
@@ -84,7 +85,7 @@ export function Overview({
 	const [error, fail] = useState("");
 	useEffect(() => {
 		let active = true;
-		set(undefined);
+		if (!day) set(undefined);
 		fail("");
 		if (day && !refreshing)
 			request<Report>(
@@ -199,15 +200,15 @@ export function Overview({
 							min="1900-01-01"
 							max="9900-12-31"
 							value={day}
-							onChange={(e) => select(e.target.value)}
+							onChange={(e) => { set(undefined); select(e.target.value); }}
 						/>
 					</label>
 				</div>
 			)}
 			{error ? (
-				<p role="alert">{error}</p>
+				<><p role="alert">{error}</p><button type="button" onClick={() => reload(v => v + 1)}>Retry</button></>
 			) : !data ? (
-				<p role="status">{day ? "Loading overview…" : "Choose a date."}</p>
+				day ? <Skeleton label="Loading overview…" layout={mode} /> : <p role="status">Choose a date.</p>
 			) : (
 				<>
 					{mode === "reports" && !Object.keys(data.metrics).length && (

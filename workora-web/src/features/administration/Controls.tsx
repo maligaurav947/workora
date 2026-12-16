@@ -5,7 +5,7 @@ export async function request(path: string, body?: unknown): Promise<unknown> {
 	const response = await fetch(
 		`/api/v1/${path}`,
 		body === undefined
-			? {}
+			? { signal: AbortSignal.timeout(60000) }
 			: {
 					method: "POST",
 					headers: { "Content-Type": "application/json", "X-Workora": "web" },
