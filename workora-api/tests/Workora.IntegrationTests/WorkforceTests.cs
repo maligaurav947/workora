@@ -62,7 +62,7 @@ public sealed class WorkforceTests
         using var maker = await Client("maker", "payroll.prepare");
         using var checker = await Client("checker", "payroll.approve");
         using var finalizer = await Client("finalizer", "payroll.finalize");
-        using var stranger = await Client("stranger", "employees.manage", true);
+        using var stranger = await Client("stranger", "employees.manage,leave.manage,attendance.manage", true);
         async Task<int> Send(HttpClient client, string path, object body, Guid? key = null)
         {
             using var msg = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
@@ -132,12 +132,11 @@ public sealed class WorkforceTests
         Assert.Equal(new[] { 204, 400 }, leave.Order().ToArray());
         using var leaveOnly = await Client("leaveOnly", "leave.manage");
         using var attendanceOnly = await Client("attendanceOnly", "attendance.manage");
-        using var outside = await Client("outside", "leave.manage,attendance.manage", true);
         async Task<JsonElement> Queue(HttpClient client) => (await Read(client)).GetProperty("reviewQueue");
         Assert.Equal(2, (await Queue(manager)).GetArrayLength());
         Assert.Equal("Leave", Assert.Single((await Queue(leaveOnly)).EnumerateArray()).GetProperty("kind").GetString());
         Assert.Equal("Correction", Assert.Single((await Queue(attendanceOnly)).EnumerateArray()).GetProperty("kind").GetString());
-        Assert.Equal(0, (await Queue(outside)).GetArrayLength());
+        Assert.Equal(0, (await Queue(stranger)).GetArrayLength());
         Assert.Equal(JsonValueKind.Null, (await Queue(employee)).ValueKind);
         Assert.Equal(JsonValueKind.Null, (await Queue(maker)).ValueKind);
         Assert.True((await maker.GetFromJsonAsync<JsonElement>($"?month=2025-05-01&employeeId={employeeId}")).GetProperty("payrollBlockedByRequests").GetBoolean());

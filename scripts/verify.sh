@@ -8,6 +8,12 @@ cd "$(dirname "$0")/.."
   npm run typecheck
   npm test
   npm run build
+  # Browser tests use synthetic API responses and the runner's bundled Chrome.
+  if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+    export CHROMIUM_PATH="$(command -v google-chrome)"
+    test -x "$CHROMIUM_PATH"
+    WORKORA_PORTAL_PREVIEW=1 npm run e2e -- tests/portal.spec.ts
+  fi
 )
 (
   cd workora-api

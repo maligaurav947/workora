@@ -1,9 +1,16 @@
 import { defineConfig } from "@playwright/test";
+const preview = process.env.WORKORA_PORTAL_PREVIEW === "1";
+const localUrl = "http://127.0.0.1:4173";
 export default defineConfig({
 	testDir: "tests",
 	workers: 1,
+	webServer: preview ? {
+		command: "node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort",
+		url: localUrl,
+		reuseExistingServer: false,
+	} : undefined,
 	use: {
-		baseURL: `https://localhost:${Number(process.env.TEST_PORT ?? 7241)}`,
+		baseURL: preview ? localUrl : `https://localhost:${Number(process.env.TEST_PORT ?? 7241)}`,
 		ignoreHTTPSErrors: true,
 		launchOptions: { executablePath: process.env.CHROMIUM_PATH },
 	},
