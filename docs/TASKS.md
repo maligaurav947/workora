@@ -8,7 +8,8 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-025 | Portal usability and visual polish | feature/WK-FE-025-portal-polish | Awaiting SIT approval | Browser and build checks below | — |
+| WK-FE-026 | Recruitment · personal hiring plan | feature/WK-FE-026-hiring-plan | Awaiting SIT approval | 59 tests passed | — |
+| WK-FE-025 | Portal usability and visual polish | feature/WK-FE-025-portal-polish | Live on SIT | Browser and build checks below | — |
 | WK-FE-024 | Skeleton loading | feature/WK-FE-024-skeleton-loading | Live on SIT | 23 backend, 20 frontend and 16 browser tests | — |
 | WK-FE-023 | Enterprise theme and navigation | feature/WK-FE-023-enterprise-ui | Live on SIT, signed-in review pending | 23 backend, 20 frontend and 12 browser tests | — |
 | WK-FE-022 | Core HRMS · monthly attendance and leave reviews, payroll warning | feature/WK-FE-022-core-hrms | SIT f1443d7, signed-in checks pending | 23 backend, 20 frontend, 6 browser tests | — |
@@ -372,6 +373,16 @@ Next step after approval is a direct SIT merge and signed-in testing with separa
 - [x] Add arrow-key page navigation, a skip link and a persistent sidebar preference.
 - [x] Refine dashboard metrics, directory filters, form focus, motion and login copy.
 - [x] Check synthetic desktop and mobile layouts, including the employee directory at 320px. All 16 portal browser tests passed locally after the narrow layout fix. [Initial branch checks](https://github.com/maligaurav947/workora/actions/runs/49984846008) passed 59 tests.
-- [ ] Obtain SIT approval, deploy and review signed-in workflows.
+- [x] Deploy WK-FE-025 to SIT ([verification](https://github.com/maligaurav947/workora/actions/runs/49988989982)).
+- [ ] Review signed-in workflows on SIT.
 
 Used Leonxlnx/taste-skill design guidance within the existing React components. The marketing website gate was not run.
+
+### WK-FE-026 · Recruitment foundation · M06.01 in progress
+
+- [x] Show personal pending and approved position totals by title under Requests for recruitment.request holders. Apply UTC submission dates, search and empty states.
+- [x] Verify reviewer restrictions, separation between recruiters, dates and dual approval in PostgreSQL. Check search and request submission on desktop and mobile.
+- [ ] After approval deploy to SIT and test with a recruiter account.
+- [ ] Implement job opening drafts linked to approved requisitions and publication controls. Keep M06.01 open until verified.
+
+[Verification](https://github.com/maligaurav947/workora/actions/runs/49994119273) passed frontend lint, type checking, build, 20 frontend tests, 16 browser tests and 23 backend tests. No database migration required.
