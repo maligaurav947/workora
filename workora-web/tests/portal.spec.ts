@@ -245,7 +245,7 @@ test("recruiter submits a typed internal hiring request", async ({ page }) => {
 	await expect(plan.getByText("Accountant")).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 	await page.getByLabel("Request type").selectOption("hiring");
-	await page.getByLabel("Job title").fill("Engineer");
+	await page.getByLabel("Job title", { exact: true }).fill("Engineer");
 	await page.getByLabel("Number of positions").fill("2");
 	await page.getByLabel("Business justification").fill("New team");
 	const submitted = page.waitForRequest("**/api/v1/requests");
