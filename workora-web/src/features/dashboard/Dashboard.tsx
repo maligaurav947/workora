@@ -1,4 +1,4 @@
-import { CalendarDays, Clock3, Plus } from "lucide-react";
+import { CalendarDays, Clock3, Inbox } from "lucide-react";
 import { Overview } from "./Overview";
 import { Link } from "react-router-dom";
 
@@ -37,7 +37,7 @@ export function Dashboard({
 				<div className="shortcuts">
 					<Link to="/app/attendance"><Clock3 size={17} aria-hidden="true"/>View shifts</Link>
 					<Link to="/app/leave"><CalendarDays size={17} aria-hidden="true"/>View leave</Link>
-					<Link className="request-link" to="/app/services"><Plus size={18} aria-hidden="true"/>Employee self-service</Link>
+					<Link className="request-link" to="/app/services"><Inbox size={18} aria-hidden="true"/>Open requests</Link>
 				</div>
 			</div>
 			{summary.setupRequired && (

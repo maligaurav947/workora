@@ -14,8 +14,8 @@ export function WorkspaceLayout({ children, preview = false }: { children: React
 					</picture>
 				)}
 				<div>
-					<h2>Your workday<br />in one place.</h2>
-					<span>Manage time, leave and employee requests across your workspace.</span>
+					<h2>Your workday,<br />at a glance.</h2>
+					<span>Check your shifts, request leave and track approvals.</span>
 				</div>
 			</aside>
 			<article>{children}{!preview && <ThemePicker />}</article>

@@ -255,6 +255,12 @@ test("appearance follows the device, persists and respects page permissions", as
 	const picker = page.getByLabel("Color theme");
 	await expect(picker).toHaveValue("system");
 	const surface = page.locator(".portal-bar");
+	if ((page.viewportSize()?.width ?? 0) > 920) {
+		await page.getByRole("button",{name:"Collapse sidebar"}).click();
+		await page.reload();
+		await expect(page.locator(".portal")).toHaveClass(/compact/);
+		await page.getByRole("button",{name:"Expand sidebar"}).click();
+	}
 	await expect(surface).toHaveCSS("background-color","rgb(21, 39, 53)");
 	await page.emulateMedia({colorScheme:"light"});
 	await expect(surface).toHaveCSS("background-color","rgb(255, 255, 255)");
@@ -266,6 +272,13 @@ test("appearance follows the device, persists and respects page permissions", as
 	const input = finder.getByLabel("Search pages");
 	await expect(input).toBeFocused();
 	await expect(finder.getByRole("link",{name:/Reports/})).toHaveCount(0);
+	await page.keyboard.press("ArrowDown");
+	await expect(finder.getByRole("link").first()).toBeFocused();
+	await page.keyboard.press("ArrowDown");
+	await expect(finder.getByRole("link").nth(1)).toBeFocused();
+	await page.keyboard.press("ArrowUp");
+	await page.keyboard.press("ArrowUp");
+	await expect(input).toBeFocused();
 	await input.fill("nonsense");
 	await expect(finder.getByText(/No pages found/)).toBeVisible();
 	await page.keyboard.press("Escape");

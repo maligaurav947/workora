@@ -72,7 +72,15 @@ export function Portal({
 	children: ReactNode;
 }) {
 	const { pathname } = useLocation();
-	const [compact, toggle] = useState(false);
+	const [compact, toggle] = useState(() => {
+		try { return localStorage.getItem("workora.sidebar") === "compact"; }
+		catch { return false; }
+	});
+	function switchRail() {
+		toggle(!compact);
+		try { localStorage.setItem("workora.sidebar", compact ? "full" : "compact"); }
+		catch { /* A blocked preference store only affects persistence. */ }
+	}
 	const { preference: theme } = useTheme();
 	const modal = useRef<HTMLDialogElement>(null);
 	const content = useRef<HTMLDivElement>(null);
@@ -118,13 +126,15 @@ export function Portal({
 			data-theme={theme}
 			data-brand={summary.theme ?? "teal"}
 		>
+			<a className="skip-work" href="#workspace-content">Skip to page content</a>
 			<div className="rail">
 				<div className="rail-top">
 					{!compact && <Brand />}
 					<button
 						type="button"
 						aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
-						onClick={() => toggle(!compact)}
+						aria-expanded={!compact}
+						onClick={switchRail}
 					>
 						{compact ? <ChevronRight /> : <ChevronLeft />}
 					</button>
@@ -155,8 +165,8 @@ export function Portal({
 						<Menu />
 					</button>
 					<Building2 className="org-icon" size={19} />
-					<b>{summary.company}</b>
-					<PageFinder pages={groups.flatMap((group) => group.items.map(([id,label]) => ({ id, label, section: group.label })))} />
+					<b title={summary.company}>{summary.company}</b>
+					<PageFinder pages={groups.flatMap((group) => group.items.map(([id,label,Icon]) => ({ id, label, Icon, section: group.label })))} />
 					<ThemePicker />
 					<Link aria-label="Open updates" to="/app/notifications">
 						<Bell size={19} />
@@ -165,7 +175,7 @@ export function Portal({
 						<UserRound size={20} />
 					</Link>
 				</div>
-				<div ref={content} tabIndex={-1} className="portal-content">
+				<div id="workspace-content" ref={content} tabIndex={-1} className="portal-content">
 					{children}
 				</div>
 			</div>

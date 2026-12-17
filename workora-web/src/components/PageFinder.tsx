@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Search, X } from "lucide-react";
+import { ArrowRight, Search, X, type LucideIcon } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
-type Page = { id: string; label: string; section: string };
+type Page = { id: string; label: string; section: string; Icon: LucideIcon };
 
 export function PageFinder({ pages }: { pages: Page[] }) {
 	const dialog = useRef<HTMLDialogElement>(null);
@@ -12,6 +12,14 @@ export function PageFinder({ pages }: { pages: Page[] }) {
 	const matches = pages.filter((item) =>
 		[item.section,item.label,item.id].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
 	);
+	function move(direction: number) {
+		const results = Array.from(dialog.current?.querySelectorAll("a") ?? []);
+		if (!results.length) return;
+		const index = results.findIndex(link => link === document.activeElement);
+		const next = index < 0 ? (direction > 0 ? 0 : results.length - 1) : index + direction;
+		if (results[next]) results[next].focus();
+		else input.current?.focus();
+	}
 	function show() {
 		dialog.current?.showModal();
 		input.current?.focus();
@@ -37,6 +45,12 @@ export function PageFinder({ pages }: { pages: Page[] }) {
 				<input ref={input} type="search" aria-label="Search pages" placeholder="Search pages" value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					onKeyDown={(e) => {
+						if (e.nativeEvent.isComposing) return;
+						if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+							e.preventDefault();
+							move(e.key === "ArrowDown" ? 1 : -1);
+							return;
+						}
 						if (e.key === "Escape") {
 							e.preventDefault();
 							dialog.current?.close();
@@ -50,9 +64,15 @@ export function PageFinder({ pages }: { pages: Page[] }) {
 					}} />
 				<button type="button" aria-label="Close page finder" onClick={() => dialog.current?.close()}><X size={18}/></button>
 			</div>
-			<p role="status">{matches.length ? "Select a page or press Enter for the first result." : "No pages found. Try another name."}</p>
-			{matches.map(({id,label,section}) => <Link key={id} to={`/app/${id}`} onClick={() => dialog.current?.close()}>
-				{label}<span>{section}</span><ArrowRight size={16} aria-hidden="true" />
+			<p role="status">{matches.length ? "Use ↑ ↓ to browse and Enter to open." : "No pages found. Try another name."}</p>
+			{matches.map(({id,label,section,Icon}) => <Link key={id}
+				onKeyDown={event => {
+					if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+						event.preventDefault();
+						move(event.key === "ArrowDown" ? 1 : -1);
+					}
+				}} to={`/app/${id}`} onClick={() => dialog.current?.close()}>
+				<Icon size={18} aria-hidden="true" />{label}<span>{section}</span><ArrowRight size={16} aria-hidden="true" />
 			</Link>)}
 		</dialog>
 	</>;

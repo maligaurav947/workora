@@ -142,7 +142,7 @@
 	.workora .portal .portal-bar .page-finder a { color: var(--ink); border-radius: 8px; padding: 8px; background: var(--surface); }
 	.workora .portal .portal-bar .page-finder a:hover { background: var(--faint); text-decoration: none; }
 
-	.workora .home .highlights > div { background: var(--subtle); border-radius: 10px; }
+	.workora .home .highlights > div { background: var(--surface); border-radius: 0; min-width: 0; }
 	.workora .home .highlights dt { color: var(--ink); }
 	.workora .portal .insights .figures strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 	.workora .charts .bar meter { accent-color: var(--chart); }
@@ -185,5 +185,100 @@
 		.workora .portal-bar .find-page { margin-right: auto; }
 		.workora .shortcuts .request-link { width: 100%; }
 		.workora .page-finder a span { display: none; }
+	}
+}
+
+@media screen {
+	.workora { font-family: system-ui, sans-serif; }
+	.workora .skip-work {
+		position: fixed;
+		top: .75rem;
+		left: .75rem;
+		z-index: 20;
+		background: var(--surface);
+		color: var(--accent);
+		padding: .75rem 1rem;
+		border-radius: .5rem;
+	}
+	.skip-work:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+	.workora .portal .rail-top { border-bottom: 1px solid #ffffff24; }
+	.workora .rail .group-label { font-size: .6875rem; letter-spacing: .14em; }
+	.workora .portal.compact .rail nav > div + div {
+		padding-top: 12px;
+		border-top: 1px solid #ffffff24;
+		margin-top: 12px;
+	}
+	.workora .portal-bar > a { display: grid; place-items: center; min-height: 40px; min-width: 40px; }
+	.workora .portal .portal-bar > a[aria-label="My profile"] {
+		border-radius: 50%;
+		background: var(--faint);
+		color: var(--accent);
+	}
+	.workora .find-page kbd {
+		border: 1px solid var(--border);
+		background: var(--surface);
+		padding: 1px 6px;
+		border-radius: 5px;
+	}
+	.workora .page-finder .finder-bar {
+		position: sticky;
+		top: -16px;
+		background: var(--surface);
+		padding-block: 10px;
+		border-bottom: 1px solid var(--border);
+	}
+	.workora .page-finder a { scroll-margin-block: 72px 8px; }
+	.workora .portal .portal-bar .page-finder a:focus-visible {
+		background: var(--faint);
+		outline: 2px solid var(--accent);
+		outline-offset: -2px;
+	}
+	.workora .page-finder a svg:first-child { color: var(--accent); flex: none; }
+	.workora .page-finder a svg:last-child { margin-left: 4px; }
+	.workora .portal-content :is(h1,h2,h3) { text-wrap: balance; }
+	.workora .portal-content h1 { letter-spacing: -.035em; line-height: 1.16; }
+	.workora .portal-content :is(dd,td,time,meter,.badge) { font-variant-numeric: tabular-nums; }
+	.workora .portal .home .highlights {
+		border: 1px solid var(--border);
+		border-radius: 14px;
+		gap: 1px;
+		background: var(--border);
+		overflow: hidden;
+	}
+	.workora .home .highlights dd { letter-spacing: -.04em; font-weight: 650; overflow-wrap: anywhere; }
+	.workora .home .highlights small { letter-spacing: normal; }
+	.workora .home .breakdown dl > div { padding-block: .55rem; }
+	.workora .portal .directory tbody tr:focus-within { background: var(--faint); }
+	.workora .portal .directory tr[aria-selected="true"] td:first-child { box-shadow: inset 3px 0 var(--accent); }
+	.workora .portal .directory th { font-size: .8125rem; font-weight: 600; }
+	.workora .portal .directory .badge { display: inline-flex; align-items: center; gap: .375rem; }
+	.workora .directory .badge::before {
+		content: "";
+		width: .42rem;
+		height: .42rem;
+		border-radius: 50%;
+		background: currentColor;
+	}
+	.workora .auth-shell aside h2 { line-height: 1.03; max-width: 16ch; }
+	.workora .auth-shell aside span { line-height: 1.55; }
+	.workora .auth-shell .control:focus-within {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent);
+	}
+	.workora .auth-shell .primary { font-weight: 650; }
+	@media (min-width: 921px) and (min-height: 600px) {
+		.workora .portal-bar { position: sticky; top: 0; z-index: 5; }
+		.portal-content :is(a,button,input,select,textarea,summary,[tabindex]) { scroll-margin-top: 84px; }
+	}
+	@media (hover: hover) {
+		.workora .portal .directory tbody tr:hover { background: var(--faint); }
+		.workora .shortcuts a:hover { border-color: var(--accent); text-decoration: none; }
+		.workora :is(.primary,.request-link):hover { filter: brightness(1.08); }
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.workora :is(button,.shortcuts a,nav a,.control) {
+			transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
+		}
+		.workora :is(button:enabled,.shortcuts a):active { transform: translateY(1px); }
 	}
 }
