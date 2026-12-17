@@ -218,6 +218,10 @@ test("recruiter submits a typed internal hiring request", async ({ page }) => {
 		r.fulfill({
 			json: {
 				canRequestHiring: true,
+				hiringPlan: [
+					{ title: "Engineer", pending: 2, approved: 3 },
+					{ title: "Accountant", pending: 1, approved: 0 },
+				],
 				requests: [],
 				notifications: [],
 				inbox: null,
@@ -229,6 +233,17 @@ test("recruiter submits a typed internal hiring request", async ({ page }) => {
 	);
 	await page.route("**/api/v1/requests", (r) => r.fulfill({ status: 204 }));
 	await page.goto("/app/services");
+	const plan = page.getByRole("region", {name: "My hiring plan"});
+	await expect(plan.getByRole("status")).toHaveText("3 approved · 3 pending");
+	const filter = plan.getByRole("searchbox");
+	await filter.fill("ENGINE");
+	await expect(plan.getByRole("status")).toHaveText("3 approved · 2 pending");
+	await expect(plan.getByText("Accountant")).toHaveCount(0);
+	await filter.fill("unknown");
+	await expect(plan.getByRole("status")).toContainText("No matching titles");
+	await filter.clear();
+	await expect(plan.getByText("Accountant")).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 	await page.getByLabel("Request type").selectOption("hiring");
 	await page.getByLabel("Job title").fill("Engineer");
 	await page.getByLabel("Number of positions").fill("2");

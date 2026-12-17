@@ -15,7 +15,50 @@ type Row = {
 	status: string;
 	submittedUtc: string;
 };
+type HiringRow = { title: string; pending: number; approved: number };
+
+function HiringPlan({ rows }: { rows: HiringRow[] }) {
+	const [query, setQuery] = useState("");
+	const term = query.trim().toLowerCase();
+	const matches = rows.filter(row => row.title.toLowerCase().includes(term));
+	const approved = matches.reduce((sum, row) => sum + row.approved, 0);
+	const pending = matches.reduce((sum, row) => sum + row.pending, 0);
+	return (
+		<section className="hiring-plan" aria-label="My hiring plan">
+			<h2>My hiring plan</h2>
+			<p>Positions I requested within the report dates above. Approval does not publish a job.</p>
+			{rows.length === 0 ? (
+				<p>No pending or approved hiring requests for these dates.</p>
+			) : (
+				<>
+					<label>
+						Filter by job title
+						<input type="search" value={query} onChange={e => setQuery(e.target.value)} />
+					</label>
+					<p role="status">
+						{matches.length ? `${approved} approved · ${pending} pending` : "No matching titles. Clear the filter to see all positions."}
+					</p>
+					{matches.length > 0 && (
+						<table aria-label="Positions by job title">
+							<thead><tr><th scope="col">Job title</th><th scope="col">Approved</th><th scope="col">Pending</th></tr></thead>
+							<tbody>
+								{matches.map(row => (
+									<tr key={row.title}>
+										<th scope="row">{row.title}</th>
+										<td>{row.approved}</td><td>{row.pending}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					)}
+				</>
+			)}
+		</section>
+	);
+}
+
 type Overview = {
+	hiringPlan?: HiringRow[] | null;
 	canRequestHiring: boolean;
 	settings: { revision: number; dualReview: boolean } | null;
 	requests: Row[];
@@ -437,6 +480,7 @@ export function EmployeeServices({
 									);
 								})}
 							</section>
+							{data.canRequestHiring && data.hiringPlan && <HiringPlan rows={data.hiringPlan} />}
 						</div>
 					</div>
 				</>

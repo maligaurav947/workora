@@ -61,3 +61,22 @@
 		font-size: 26px;
 	}
 }
+
+.services .hiring-plan table {
+	width: 100%;
+	table-layout: fixed;
+	font-size: .875rem;
+	font-variant-numeric: tabular-nums;
+}
+.services .hiring-plan :is(th, td) {
+	padding: .65rem .2rem;
+	border-bottom: 1px solid var(--border);
+	text-align: end;
+	overflow-wrap: anywhere;
+}
+.services .hiring-plan th:first-child { text-align: start; width: 42%; }
+.services .hiring-plan thead { background: var(--subtle); }
+@media (max-width: 480px) {
+	.services .hiring-plan thead { font-size: .75rem; }
+	.services .hiring-plan th:first-child { width: 34%; }
+}

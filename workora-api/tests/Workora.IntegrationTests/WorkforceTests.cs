@@ -292,7 +292,21 @@ public sealed class WorkforceTests
         Assert.Equal("Engineer", (await Inbox(hiringOne))[0].GetProperty("jobTitle").GetString());
         Assert.Equal(204, await Send(hiringOne, decision, new {}));
         Assert.Equal(403, await Send(hiringOne, decision, new {}));
+        async Task<JsonElement> Plan(HttpClient user, string range = "") =>
+            (await user.GetFromJsonAsync<JsonElement>("../employee-services" + range)).GetProperty("hiringPlan");
+        Assert.Equal(JsonValueKind.Null, (await Plan(first)).ValueKind);
+        Assert.Equal(JsonValueKind.Null, (await Plan(hiringOne)).ValueKind);
+        var otherRecruiter = await Client("otherRecruiter", "recruitment.request");
+        using (otherRecruiter) Assert.Equal(0, (await Plan(otherRecruiter)).GetArrayLength());
+        Assert.Equal(0, (await Plan(recruiter, "?from=2000-01-01&to=2000-01-31")).GetArrayLength());
+        var pendingPlan = (await Plan(recruiter))[0];
+        Assert.Equal(2, pendingPlan.GetProperty("pending").GetInt64());
+        Assert.Equal(0, pendingPlan.GetProperty("approved").GetInt64());
         Assert.Equal(204, await Send(hiringTwo, decision, new {}));
+        var approvedPlan = (await Plan(recruiter))[0];
+        Assert.Equal("Engineer", approvedPlan.GetProperty("title").GetString());
+        Assert.Equal(0, approvedPlan.GetProperty("pending").GetInt64());
+        Assert.Equal(2, approvedPlan.GetProperty("approved").GetInt64());
         Assert.Equal("Approved", (await recruiter.GetFromJsonAsync<JsonElement>("../employee-services")).GetProperty("requests")[0].GetProperty("status").GetString());
         var serviceId = Guid.NewGuid();
         Assert.Equal(204, await Send(employee, "../requests", new { id = serviceId, details = "Synthetic request" }));

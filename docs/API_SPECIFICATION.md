@@ -372,3 +372,7 @@ GET `/api/v1/employee-services` returns canRequestHiring and distinguishes requi
 GET `/api/v1/workforce` includes reviewQueue for the selected month across the current company. The list is null without review access. Each group contains employeeId, kind, count and oldest work date. Only active employees other than the reviewer are included. Requests created by the reviewer are excluded. Attendance managers see corrections and overtime. Leave managers see leave. Selecting a group loads the employee for the existing individual decision process. No bulk decisions are made.
 
 payrollBlockedByRequests flags outstanding requests for the selected employee and month only for authorized payroll preparers working on another employee. It does not reveal the request type or reason. The payroll command still validates the current state.
+
+### WK-FE-026 · Personal hiring plan
+
+GET /api/v1/employee-services adds hiringPlan for recruitment.request holders. Each row contains title, approved and pending position totals. The company and requester scope is fixed to the authenticated member, including for reviewers and company reporters. Other users receive null. The existing inclusive UTC submission date range applies before grouping by exact title, independent of the recent request list limit. Only final approval counts as approved. Rejections and general requests are excluded. Empty results return an empty array. This report does not track filled vacancies or publish jobs.

@@ -47,7 +47,19 @@ internal sealed partial class Administration
             .GroupBy(x => x.Status).Select(g => new { status = g.Key, count = g.Count() }).ToListAsync();
         var rule = await CurrentRule();
         var settings = rights.Contains("requests.configure") ? new { revision = rule?.Revision ?? 0, dualReview = rule?.DualReview ?? false } : null;
-        return Results.Ok(new { canRequestHiring = rights.Contains("recruitment.request"), settings, requests, notifications, inbox, report, company, from = start, to = end });
+        var canRequestHiring = rights.Contains("recruitment.request");
+        // Reporting rights do not widen the requester's hiring scope.
+        var hiringPlan = canRequestHiring ? await own
+            .Where(x => x.JobTitle != null && x.Headcount > 0 && x.SubmittedUtc >= first && x.SubmittedUtc < until
+                && (x.Status == "Pending" || x.Status == "Approved"))
+            .GroupBy(x => x.JobTitle)
+            .Select(g => new {
+                title = g.Key,
+                pending = g.Sum(x => x.Status == "Pending" ? (long)(x.Headcount ?? 0) : 0L),
+                approved = g.Sum(x => x.Status == "Approved" ? (long)(x.Headcount ?? 0) : 0L)
+            })
+            .OrderBy(x => x.title).ToListAsync() : null;
+        return Results.Ok(new { canRequestHiring, hiringPlan, settings, requests, notifications, inbox, report, company, from = start, to = end });
     }
 
     public async Task<IResult> Submit(Submission input)
