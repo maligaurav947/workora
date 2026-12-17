@@ -15,7 +15,7 @@ export function PageFinder({ pages }: { pages: Page[] }) {
 	function move(direction: number) {
 		const results = Array.from(dialog.current?.querySelectorAll("a") ?? []);
 		if (!results.length) return;
-		const index = results.findIndex(link => link === document.activeElement);
+		const index = document.activeElement instanceof HTMLAnchorElement ? results.indexOf(document.activeElement) : -1;
 		const next = index < 0 ? (direction > 0 ? 0 : results.length - 1) : index + direction;
 		if (results[next]) results[next].focus();
 		else input.current?.focus();

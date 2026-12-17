@@ -8,7 +8,8 @@ Cycle 1 begins December 14, 2026. UAT review is December 18 and PROD review is D
 
 | ID | Summary | Branch or PR | Stage | Test evidence | Release |
 | --- | --- | --- | --- | --- | --- |
-| WK-FE-024 | Skeleton loading | feature/WK-FE-024-skeleton-loading | Verified on branch, awaiting SIT approval | 23 backend, 20 frontend and 16 browser tests | — |
+| WK-FE-025 | Portal usability and visual polish | feature/WK-FE-025-portal-polish | Awaiting SIT approval | Browser and build checks below | — |
+| WK-FE-024 | Skeleton loading | feature/WK-FE-024-skeleton-loading | Live on SIT | 23 backend, 20 frontend and 16 browser tests | — |
 | WK-FE-023 | Enterprise theme and navigation | feature/WK-FE-023-enterprise-ui | Live on SIT, signed-in review pending | 23 backend, 20 frontend and 12 browser tests | — |
 | WK-FE-022 | Core HRMS · monthly attendance and leave reviews, payroll warning | feature/WK-FE-022-core-hrms | SIT f1443d7, signed-in checks pending | 23 backend, 20 frontend, 6 browser tests | — |
 | WK-FE-021 | DesignMotion portal and authentication screens | feature/WK-FE-021-dashboard | SIT 885e838, public checks passed | Lint, typecheck, build, 16 frontend and 16 browser tests. 15 screen states at 320, 390 and 1360px | — |
@@ -361,6 +362,16 @@ Next step after approval is a direct SIT merge and signed-in testing with separa
 - [x] Show logo, text and box placeholders before startup, then render session, form, list, report, dashboard and profile skeletons while data is pending.
 - [x] Load decorative artwork independently, support reduced motion and keep current overview data visible during polling.
 - [x] Exercise delayed loading, failed artwork, report failure and empty retry on desktop and mobile using synthetic responses.
-- [ ] Obtain SIT approval, deploy and verify the live UI with throttled requests.
+- [x] Deploy to SIT and verify public loading markup ([SIT build](https://github.com/maligaurav947/workora/actions/runs/49846314489)).
+- [ ] Verify signed-in loading on SIT with throttled requests.
 
 [Branch verification](https://github.com/maligaurav947/workora/actions/runs/49845046312) passed lint, type checking, production build, 20 frontend tests, 16 browser tests and 23 backend tests. No migration required.
+
+### WK-FE-025 · Portal usability and visual polish
+
+- [x] Add arrow-key page navigation, a skip link and a persistent sidebar preference.
+- [x] Refine dashboard metrics, directory filters, form focus, motion and login copy.
+- [x] Check synthetic desktop and mobile layouts, including the employee directory at 320px. All 16 portal browser tests passed locally after the narrow layout fix. [Initial branch checks](https://github.com/maligaurav947/workora/actions/runs/49984846008) passed 59 tests.
+- [ ] Obtain SIT approval, deploy and review signed-in workflows.
+
+Used Leonxlnx/taste-skill design guidance within the existing React components. The marketing website gate was not run.
